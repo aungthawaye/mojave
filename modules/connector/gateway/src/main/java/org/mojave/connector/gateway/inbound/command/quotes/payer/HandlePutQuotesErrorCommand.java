@@ -19,12 +19,15 @@
  */
 package org.mojave.connector.gateway.inbound.command.quotes.payer;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.rail.fspiop.component.type.Payee;
 import org.mojave.rail.fspiop.spec.ErrorInformationObject;
 
 public interface HandlePutQuotesErrorCommand {
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(Payee payee, String quoteId, ErrorInformationObject errorInformationObject) { }
 

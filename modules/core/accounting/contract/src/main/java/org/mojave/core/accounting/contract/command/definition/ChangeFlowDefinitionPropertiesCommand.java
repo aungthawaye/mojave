@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.definition;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -32,7 +34,7 @@ public interface ChangeFlowDefinitionPropertiesCommand {
 
     String TOPIC_NAME = "tp-accounting.change-flow-definition-properties-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     /**
      * Input accepting the identifier and optional properties to change.

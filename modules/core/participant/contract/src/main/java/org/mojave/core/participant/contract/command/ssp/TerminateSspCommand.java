@@ -20,6 +20,8 @@
 
 package org.mojave.core.participant.contract.command.ssp;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.identifier.participant.SspId;
@@ -30,7 +32,7 @@ public interface TerminateSspCommand {
 
     String TOPIC_NAME = "tp-participant.terminate-ssp-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull SspId sspId) { }
 

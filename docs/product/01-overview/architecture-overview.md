@@ -280,11 +280,8 @@ sequenceDiagram
 
 #### 1. Command Pattern
 Core modules expose commands as interfaces:
-```java
-public interface ReservePositionCommand {
-    Output execute(Input input);
-}
-```
+The wallet implementation uses paired transfer reservations and durable command identities.
+See the [current wallet command contracts](/docs/technical/02-core-modules/wallet-commands-v2.md).
 
 Rails and operations invoke these commands, keeping domain logic isolated.
 

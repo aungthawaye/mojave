@@ -20,6 +20,8 @@
 
 package org.mojave.core.participant.contract.command.fsp;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.identifier.participant.FspId;
@@ -30,7 +32,7 @@ public interface ActivateFspCommand {
 
     String TOPIC_NAME = "tp-participant.activate-fsp-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull FspId fspId) { }
 

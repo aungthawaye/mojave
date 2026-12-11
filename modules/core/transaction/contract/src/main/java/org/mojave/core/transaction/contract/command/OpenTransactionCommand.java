@@ -20,6 +20,8 @@
 
 package org.mojave.core.transaction.contract.command;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.identifier.transaction.TransactionId;
@@ -29,7 +31,7 @@ import java.time.Instant;
 
 public interface OpenTransactionCommand {
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull ScenarioType scenario) { }
 

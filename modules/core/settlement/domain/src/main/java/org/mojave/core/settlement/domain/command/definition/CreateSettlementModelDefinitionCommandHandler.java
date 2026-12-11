@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.domain.command.definition;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.settlement.contract.command.definition.CreateSettlementModelDefinitionCommand;
@@ -19,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CreateSettlementModelDefinitionCommandHandler
     implements CreateSettlementModelDefinitionCommand {
 

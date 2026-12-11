@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.account;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -32,7 +34,7 @@ public interface ChangeAccountPropertiesCommand {
 
     String TOPIC_NAME = "tp-accounting.change-account-properties-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull AccountId accountId,
                  @JsonProperty(required = false) @Size(max = StringSizeConstraints.MAX_NAME_TITLE_LENGTH) String name,

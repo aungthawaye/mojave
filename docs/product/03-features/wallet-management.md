@@ -62,34 +62,10 @@ BigDecimal getAvailableLiquidity(WalletOwnerId ownerId, Currency currency) {
 Lock funds for a pending transfer:
 
 **Command:**
-```java
-public interface ReservePositionCommand {
-    Output execute(Input input);
+The wallet implementation uses paired transfer reservations and durable command identities.
+See the [current wallet command contracts](/docs/technical/02-core-modules/wallet-commands-v2.md).
 
-    record Input(
-        WalletOwnerId walletOwnerId,
-        Currency currency,
-        BigDecimal amount,
-        TransactionId transactionId,
-        Instant transactionAt,
-        String description
-    ) {}
-
-    record Output(
-        PositionUpdateId positionUpdateId,
-        WalletId positionId,
-        PositionAction action,         // RESERVE
-        BigDecimal oldPosition,
-        BigDecimal newPosition,
-        BigDecimal oldReserved,
-        BigDecimal newReserved,
-        BigDecimal netDebitCap,
-        Instant transactionAt
-    ) {}
-}
-```
-
-**Source:** `/Users/aungthawaye/Development/Jdev/mojave/modules/core/wallet/contract/src/main/java/org/mojave/wallet/contract/command/position/ReservePositionCommand.java`
+**Source:** `/Users/aungthawaye/Development/Jdev/mojave/modules/core/wallet/contract/src/main/java/org/mojave/core/wallet/contract/command/v2/ReserveTransferCommand.java`
 
 **Process:**
 1. Fetch current position

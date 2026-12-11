@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.definition;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -40,7 +42,7 @@ public interface CreateFlowDefinitionCommand {
 
     String TOPIC_NAME = "tp-accounting.create-flow-definition-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull ScenarioType scenario,
                  @JsonProperty(required = true) @NotNull Currency currency,

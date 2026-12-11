@@ -21,9 +21,7 @@
 package org.mojave.rail.fspiop.transfer.domain.command.step.financial;
 
 import org.mojave.component.misc.logger.ObjectLogger;
-import org.mojave.core.wallet.contract.command.position.ReservePositionCommand;
-import org.mojave.core.wallet.contract.exception.position.NoPositionUpdateForTransactionException;
-import org.mojave.core.wallet.contract.exception.position.PositionLimitExceededException;
+import org.mojave.core.wallet.contract.command.ReserveTransferCommand;
 import org.mojave.core.wallet.store.WalletStore;
 import org.mojave.rail.fspiop.component.error.FspiopErrors;
 import org.mojave.rail.fspiop.component.exception.FspiopException;
@@ -37,32 +35,34 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
+
 @Service
 public class ReservePayerPositionStepHandler implements ReservePayerPositionStep {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(
         ReservePayerPositionStepHandler.class);
 
+    private final WalletCommandIdentity identities;
+
     private final WalletStore walletStore;
 
-    private final ReservePositionCommand reservePositionCommand;
+    private final ReserveTransferCommand reserveTransferCommand;
 
     public ReservePayerPositionStepHandler(final WalletStore walletStore,
-                                           final ReservePositionCommand reservePositionCommand) {
+                                           final ReserveTransferCommand reserveTransferCommand,
+                                           final WalletCommandIdentity identities) {
 
         Objects.requireNonNull(walletStore);
-        Objects.requireNonNull(reservePositionCommand);
+        Objects.requireNonNull(reserveTransferCommand);
 
+        this.identities = identities;
         this.walletStore = walletStore;
-        this.reservePositionCommand = reservePositionCommand;
+        this.reserveTransferCommand = reserveTransferCommand;
     }
 
     @Override
     public ReservePayerPositionStep.Output execute(final ReservePayerPositionStep.Input input)
-        throws
-        FspiopException,
-        NoPositionUpdateForTransactionException,
-        PositionLimitExceededException {
+        throws FspiopException {
 
         MDC.put("REQ_ID", input.udfTransferId().getId());
 
@@ -83,16 +83,21 @@ public class ReservePayerPositionStepHandler implements ReservePayerPositionStep
             final var walletOwnerId = new WalletOwnerId(payerFsp.fspId().getId());
             final var wallet = this.walletStore.getWalletData(
                 walletOwnerId, Currency.valueOf(currency.toString()), input.scenario());
-            final var description = "-";
+            final var payeeWallet = this.walletStore.getWalletData(
+                new WalletOwnerId(input.payeeFsp().fspId().getId()),
+                Currency.valueOf(currency.toString()), input.scenario());
+            final var description = "FSPIOP transfer reservation";
 
-            final var reservePayerPositionInput = new ReservePositionCommand.Input(
-                wallet.walletId(), transferAmount, transactionId, transactionAt, description);
+            final var reservePayerPositionInput = new ReserveTransferCommand.Input(
+                this.identities.get(transactionId, WalletCommandIdentity.Purpose.RESERVE), transactionId,
+                wallet.walletId(), payeeWallet.walletId(), Currency.valueOf(currency.toString()),
+                transferAmount, transactionAt, description);
 
-            final var reservePositionOutput = this.reservePositionCommand.execute(
+            final var reservePositionOutput = this.reserveTransferCommand.execute(
                 reservePayerPositionInput);
 
             final var output = new ReservePayerPositionStep.Output(
-                reservePositionOutput.positionUpdateId());
+                reservePositionOutput.reservationId());
 
             final var endAt = System.nanoTime();
             LOGGER.info(
@@ -100,18 +105,6 @@ public class ReservePayerPositionStepHandler implements ReservePayerPositionStep
                 ObjectLogger.log(output), (endAt - startAt) / 1_000_000);
 
             return output;
-
-        } catch (NoPositionUpdateForTransactionException e) {
-
-            LOGGER.error("Error:", e);
-
-            throw new FspiopException(FspiopErrors.INTERNAL_SERVER_ERROR, e.getMessage());
-
-        } catch (PositionLimitExceededException e) {
-
-            LOGGER.error("Error:", e);
-
-            throw e;
 
         } catch (Exception e) {
 

@@ -2,7 +2,12 @@ package org.mojave.core.transaction.contract.engine;
 
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 import org.mojave.scheme.rule.identifier.wallet.WalletOwnerId;
-import org.mojave.core.wallet.contract.engine.WalletEngine;
+import org.mojave.core.wallet.contract.identifier.CommandId;
+import org.mojave.core.wallet.contract.identifier.ReservationId;
+import org.mojave.core.wallet.contract.identifier.TransferId;
+import org.mojave.scheme.rule.identifier.transaction.TransactionId;
+import org.mojave.scheme.rule.enums.Currency;
+import java.time.Instant;
 import org.mojave.scheme.rule.scenario.ScenarioType;
 
 import java.math.BigDecimal;
@@ -11,16 +16,16 @@ import java.util.Set;
 
 public interface TransferEngine<P> {
 
-    void abort();
+    TransferId abort(CommandId commandId, ReservationId reservationId, String reason);
 
-    void commit();
+    TransferId commit(CommandId commandId, ReservationId reservationId);
 
     Definition getDefinition();
 
     ScenarioType getScenario();
 
-    void reserve(P request, ReservationParameterResolver<P> resolver)
-        throws WalletEngine.PositionLimitExceededException, WalletEngine.NoPositionUpdateException;
+    ReservationId reserve(CommandId commandId, TransactionId transactionId, Instant transactionAt,
+                          P request, ReservationParameterResolver<P> resolver);
 
     interface ReservationParameterResolver<P> {
 
@@ -30,7 +35,9 @@ public interface TransferEngine<P> {
 
         Map<String, BigDecimal> otherAmounts(P parameter);
 
-        WalletId soureWalletId(P parameter);
+        WalletId sourceWalletId(P parameter);
+
+        Currency currency(P parameter);
 
         BigDecimal transferAmount(P parameter);
 

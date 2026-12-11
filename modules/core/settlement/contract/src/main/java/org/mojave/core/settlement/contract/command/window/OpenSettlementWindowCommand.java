@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.contract.command.window;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.enums.Currency;
@@ -15,7 +17,7 @@ public interface OpenSettlementWindowCommand {
 
     String TOPIC_NAME = "tp-settlement.open-settlement-window-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull SettlementModelId settlementModelId,
                  @JsonProperty(required = true) @NotNull Currency currency,

@@ -20,6 +20,8 @@
 
 package org.mojave.rail.fspiop.quoting.domain.command;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.participant.contract.data.FspData;
 import org.mojave.core.participant.store.ParticipantStore;
@@ -47,6 +49,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 @Service
+@Validated
 public class PostQuotesCommandHandler implements PostQuotesCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PostQuotesCommandHandler.class);

@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.domain.command.definition;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.core.settlement.contract.command.definition.ActivateSettlementModelDefinitionCommand;
 import org.mojave.core.settlement.contract.exception.definition.SettlementModelDefinitionNotFoundException;
@@ -10,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class ActivateSettlementModelDefinitionCommandHandler
     implements ActivateSettlementModelDefinitionCommand {
 

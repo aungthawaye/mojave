@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.contract.command.window;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.identifier.settlement.SettlementWindowId;
@@ -12,7 +14,7 @@ public interface CloseSettlementWindowCommand {
 
     String TOPIC_NAME = "tp-settlement.close-settlement-window-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull SettlementWindowId settlementWindowId,
                  @JsonProperty(required = true) @NotNull Instant periodEndAt) { }

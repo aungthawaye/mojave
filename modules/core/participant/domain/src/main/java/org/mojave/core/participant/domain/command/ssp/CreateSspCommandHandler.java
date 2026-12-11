@@ -20,6 +20,8 @@
 
 package org.mojave.core.participant.domain.command.ssp;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.scheme.rule.identifier.participant.HubId;
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.component.misc.logger.ObjectLogger;
@@ -39,6 +41,7 @@ import java.util.Objects;
 
 @Service
 @Primary
+@Validated
 public class CreateSspCommandHandler implements CreateSspCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateSspCommandHandler.class);

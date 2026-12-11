@@ -19,12 +19,15 @@
  */
 package org.mojave.connector.gateway.inbound.command.transfers.payer;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.rail.fspiop.component.type.Payee;
 import org.mojave.rail.fspiop.spec.TransfersIDPutResponse;
 
 public interface HandlePutTransfersResponseCommand {
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(Payee payee, String transferId, TransfersIDPutResponse response) { }
 

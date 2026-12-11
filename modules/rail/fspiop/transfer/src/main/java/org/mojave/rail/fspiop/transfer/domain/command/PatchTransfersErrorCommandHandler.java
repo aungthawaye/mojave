@@ -20,6 +20,8 @@
 
 package org.mojave.rail.fspiop.transfer.domain.command;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.scheme.rule.enums.participant.EndpointType;
 import org.mojave.scheme.rule.enums.transfer.DisputeReason;
 import org.mojave.scheme.rule.type.participant.FspCode;
@@ -45,6 +47,7 @@ import org.springframework.stereotype.Service;
 import java.util.Objects;
 
 @Service
+@Validated
 public class PatchTransfersErrorCommandHandler implements PatchTransfersErrorCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

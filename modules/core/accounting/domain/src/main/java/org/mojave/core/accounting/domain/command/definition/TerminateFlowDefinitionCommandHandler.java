@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.definition;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.accounting.contract.command.definition.TerminateFlowDefinitionCommand;
@@ -33,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class TerminateFlowDefinitionCommandHandler implements TerminateFlowDefinitionCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.domain.command.window;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.core.settlement.contract.command.window.OpenSettlementWindowCommand;
 import org.mojave.core.settlement.contract.exception.model.SettlementModelNotFoundException;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class OpenSettlementWindowCommandHandler implements OpenSettlementWindowCommand {
 
     private final SettlementModelRepository settlementModelRepository;

@@ -64,26 +64,8 @@ Each core bounded context follows this structure:
 - Exception definitions
 
 **Example:**
-```java
-public interface ReservePositionCommand {
-    Output execute(Input input) throws PositionLimitExceededException;
-
-    record Input(
-        WalletOwnerId walletOwnerId,
-        Currency currency,
-        BigDecimal amount,
-        TransactionId transactionId,
-        Instant transactionAt,
-        String description
-    ) {}
-
-    record Output(
-        PositionUpdateId positionUpdateId,
-        BigDecimal oldPosition,
-        BigDecimal newPosition
-    ) {}
-}
-```
+The wallet implementation uses paired transfer reservations and durable command identities.
+See the [current wallet command contracts](/docs/technical/02-core-modules/wallet-commands-v2.md).
 
 **Benefits:**
 - Technology-agnostic
@@ -128,32 +110,8 @@ public class Fsp extends JpaEntity<FspId> {
 ```
 
 **Example Handler:**
-```java
-@Service
-public class ReservePositionCommandHandler implements ReservePositionCommand {
-    private final PositionRepository positionRepository;
-
-    public Output execute(Input input) {
-        // Business logic here
-        var position = positionRepository.findByOwnerAndCurrency(
-            input.walletOwnerId(), input.currency()
-        );
-
-        // Check NDC limit
-        if (position.wouldExceedNdc(input.amount())) {
-            throw new PositionLimitExceededException();
-        }
-
-        // Reserve funds
-        position.reserve(input.amount(), input.transactionId());
-
-        // Save
-        positionRepository.save(position);
-
-        return new Output(positionUpdateId, oldPos, newPos);
-    }
-}
-```
+The wallet implementation uses paired transfer reservations and durable command identities.
+See the [current wallet command contracts](/docs/technical/02-core-modules/wallet-commands-v2.md).
 
 ### admin/ (Adapter)
 
@@ -366,22 +324,8 @@ Adapters → Ports → Core
 ### 1. Testability
 
 **Unit Test Business Logic:**
-```java
-@Test
-void shouldReservePosition() {
-    // Mock repository (adapter)
-    var repository = mock(PositionRepository.class);
-    when(repository.findByOwnerAndCurrency(...))
-        .thenReturn(position);
-
-    // Test core logic
-    var handler = new ReservePositionCommandHandler(repository);
-    var result = handler.execute(input);
-
-    // Assert
-    assertThat(result.newPosition()).isEqualTo(expectedPosition);
-}
-```
+The wallet implementation uses paired transfer reservations and durable command identities.
+See the [current wallet command contracts](/docs/technical/02-core-modules/wallet-commands-v2.md).
 
 **No need for:**
 - HTTP server

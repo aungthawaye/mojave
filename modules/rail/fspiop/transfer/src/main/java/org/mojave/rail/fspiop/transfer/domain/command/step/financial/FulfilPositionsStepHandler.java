@@ -21,15 +21,11 @@
 package org.mojave.rail.fspiop.transfer.domain.command.step.financial;
 
 import org.mojave.component.misc.logger.ObjectLogger;
-import org.mojave.core.wallet.contract.command.position.FulfilPositionsCommand;
-import org.mojave.core.wallet.contract.exception.position.FailedToCommitReservationException;
-import org.mojave.core.wallet.intercom.producer.command.position.FulfilPositionsProducer;
-import org.mojave.core.wallet.store.WalletStore;
+import org.mojave.core.wallet.contract.command.CommitTransferCommand;
+import org.mojave.core.wallet.intercom.producer.command.v2.CommitTransferProducer;
 import org.mojave.rail.fspiop.component.error.FspiopErrors;
 import org.mojave.rail.fspiop.component.exception.FspiopException;
 import org.mojave.rail.fspiop.transfer.contract.command.step.financial.FulfilPositionsStep;
-import org.mojave.scheme.rule.enums.Currency;
-import org.mojave.scheme.rule.identifier.wallet.WalletOwnerId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -42,23 +38,22 @@ public class FulfilPositionsStepHandler implements FulfilPositionsStep {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FulfilPositionsStepHandler.class);
 
-    private final WalletStore walletStore;
+    private final WalletCommandIdentity identities;
 
-    private final FulfilPositionsProducer fulfilPositionsPublisher;
+    private final CommitTransferProducer commitTransferPublisher;
 
-    public FulfilPositionsStepHandler(final WalletStore walletStore,
-                                      final FulfilPositionsProducer fulfilPositionsPublisher) {
+    public FulfilPositionsStepHandler(final CommitTransferProducer commitTransferPublisher,
+                                      final WalletCommandIdentity identities) {
 
-        Objects.requireNonNull(walletStore);
-        Objects.requireNonNull(fulfilPositionsPublisher);
+        Objects.requireNonNull(commitTransferPublisher);
 
-        this.walletStore = walletStore;
-        this.fulfilPositionsPublisher = fulfilPositionsPublisher;
+        this.identities = identities;
+        this.commitTransferPublisher = commitTransferPublisher;
     }
 
     @Override
     public void execute(final FulfilPositionsStep.Input input)
-        throws FailedToCommitReservationException, FspiopException {
+        throws FspiopException {
 
         MDC.put("REQ_ID", input.udfTransferId().getId());
         final var startAt = System.nanoTime();
@@ -67,14 +62,11 @@ public class FulfilPositionsStepHandler implements FulfilPositionsStep {
 
         try {
 
-            final var payeeWallet = this.walletStore.getWalletData(
-                new WalletOwnerId(input.payeeFsp().fspId().getId()),
-                Currency.valueOf(input.currency().toString()),
-                "P2P_TRANSFER");
-            final var fulfilPositionsInput = new FulfilPositionsCommand.Input(
-                input.positionReservationId(), payeeWallet.walletId(), input.description());
+            final var fulfilPositionsInput = new CommitTransferCommand.Input(
+                this.identities.get(input.transactionId(), WalletCommandIdentity.Purpose.COMMIT),
+                input.walletReservationId());
 
-            this.fulfilPositionsPublisher.publish(fulfilPositionsInput);
+            this.commitTransferPublisher.publish(fulfilPositionsInput);
 
             final var endAt = System.nanoTime();
             LOGGER.info("FulfilPositionsStep : took : {} ms", (endAt - startAt) / 1_000_000);

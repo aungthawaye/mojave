@@ -19,6 +19,8 @@
  */
 package org.mojave.rail.fspiop.quoting.domain.command;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Read;
 import org.mojave.component.jpa.transaction.TransactionContext;
 import org.mojave.scheme.rule.enums.participant.EndpointType;
@@ -43,6 +45,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import java.util.Objects;
 
 @Service
+@Validated
 public class GetQuotesCommandHandler implements GetQuotesCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GetQuotesCommandHandler.class);

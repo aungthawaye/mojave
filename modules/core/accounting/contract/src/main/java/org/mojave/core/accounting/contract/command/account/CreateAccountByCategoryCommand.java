@@ -20,6 +20,9 @@
 
 package org.mojave.core.accounting.contract.command.account;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.scheme.rule.enums.Currency;
 import org.mojave.scheme.rule.identifier.accounting.AccountId;
 import org.mojave.scheme.rule.identifier.accounting.AccountOwnerId;
@@ -33,7 +36,7 @@ public interface CreateAccountByCategoryCommand {
 
     String TOPIC_NAME = "tp-accounting.create-account-by-category-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(AccountOwnerId ownerId,
                  FspCode fspCode,

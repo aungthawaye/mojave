@@ -22,10 +22,8 @@ package org.mojave.rail.fspiop.transfer.contract.command.step.financial;
 
 import org.mojave.scheme.rule.identifier.transaction.TransactionId;
 import org.mojave.scheme.rule.identifier.transfer.UdfTransferId;
-import org.mojave.scheme.rule.identifier.wallet.PositionUpdateId;
+import org.mojave.core.wallet.contract.identifier.ReservationId;
 import org.mojave.core.participant.contract.data.FspData;
-import org.mojave.core.wallet.contract.exception.position.NoPositionUpdateForTransactionException;
-import org.mojave.core.wallet.contract.exception.position.PositionLimitExceededException;
 import org.mojave.rail.fspiop.component.exception.FspiopException;
 import org.mojave.rail.fspiop.spec.Currency;
 
@@ -34,10 +32,7 @@ import java.time.Instant;
 
 public interface ReservePayerPositionStep {
 
-    Output execute(Input input) throws
-                                FspiopException,
-                                NoPositionUpdateForTransactionException,
-                                PositionLimitExceededException;
+    Output execute(Input input) throws FspiopException;
 
     record Input(UdfTransferId udfTransferId,
                  TransactionId transactionId,
@@ -48,6 +43,6 @@ public interface ReservePayerPositionStep {
                  BigDecimal transferAmount,
                  String scenario) { }
 
-    record Output(PositionUpdateId positionReservationId) { }
+    record Output(ReservationId walletReservationId) { }
 
 }

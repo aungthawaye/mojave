@@ -19,6 +19,8 @@
  */
 package org.mojave.rail.fspiop.lookup.domain.command;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.scheme.rule.enums.participant.EndpointType;
 import org.mojave.scheme.rule.type.participant.FspCode;
@@ -36,6 +38,7 @@ import org.springframework.stereotype.Service;
 import java.util.Objects;
 
 @Service
+@Validated
 public class GetPartiesCommandHandler implements GetPartiesCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GetPartiesCommandHandler.class);

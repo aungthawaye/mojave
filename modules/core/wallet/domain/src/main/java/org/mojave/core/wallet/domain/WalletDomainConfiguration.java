@@ -22,7 +22,7 @@ package org.mojave.core.wallet.domain;
 
 import org.mojave.component.jpa.routing.RoutingJpaConfiguration;
 import org.mojave.component.misc.MiscConfiguration;
-import org.mojave.core.wallet.contract.engine.WalletEngine;
+import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
 import org.mojave.core.wallet.domain.cache.WalletCache;
 import org.mojave.core.wallet.domain.cache.strategy.local.WalletLocalCache;
 import org.mojave.core.wallet.domain.repository.WalletRepository;
@@ -56,7 +56,7 @@ public class WalletDomainConfiguration {
 
     public interface RequiredDependencies {
 
-        WalletEngine walletEngine();
+        WalletOperationEngine walletOperationEngine();
 
     }
 

@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.account;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.scheme.rule.enums.accounting.OverdraftMode;
 import org.mojave.scheme.rule.type.accounting.AccountCode;
 import org.mojave.component.jpa.routing.annotation.Write;
@@ -36,6 +38,7 @@ import java.math.BigDecimal;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CreateAccountByCategoryCommandHandler implements CreateAccountByCategoryCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

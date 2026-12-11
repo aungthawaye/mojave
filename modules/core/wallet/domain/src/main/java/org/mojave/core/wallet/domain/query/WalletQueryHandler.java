@@ -25,8 +25,8 @@ import org.mojave.scheme.rule.identifier.wallet.WalletId;
 import org.mojave.scheme.rule.identifier.wallet.WalletOwnerId;
 import org.mojave.component.jpa.routing.annotation.Read;
 import org.mojave.core.wallet.contract.data.WalletData;
-import org.mojave.core.wallet.contract.exception.WalletNotFoundException;
-import org.mojave.core.wallet.contract.exception.balance.BalanceIdNotFoundException;
+import org.mojave.core.wallet.contract.exception.WalletIdNotFoundException;
+import org.mojave.core.wallet.contract.exception.WalletNotFoundByCriteriaException;
 import org.mojave.core.wallet.contract.query.WalletQuery;
 import org.mojave.core.wallet.domain.model.Wallet;
 import org.mojave.core.wallet.domain.repository.WalletRepository;
@@ -55,7 +55,7 @@ public class WalletQueryHandler implements WalletQuery {
 
         return this.walletRepository
                    .findById(walletId)
-                   .orElseThrow(() -> new BalanceIdNotFoundException(walletId))
+                   .orElseThrow(() -> new WalletIdNotFoundException(walletId))
                    .convert();
     }
 
@@ -72,7 +72,7 @@ public class WalletQueryHandler implements WalletQuery {
                              .and(WalletRepository.Filters.withTag(tag));
 
         return this.walletRepository.findOne(spec)
-                   .orElseThrow(() -> new WalletNotFoundException(ownerId, currency, tag))
+                   .orElseThrow(() -> new WalletNotFoundByCriteriaException(ownerId, currency, tag))
                    .convert();
     }
 

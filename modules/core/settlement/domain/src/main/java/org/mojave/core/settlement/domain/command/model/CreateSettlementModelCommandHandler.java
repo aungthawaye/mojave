@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.domain.command.model;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.settlement.contract.command.model.CreateSettlementModelCommand;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CreateSettlementModelCommandHandler implements CreateSettlementModelCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

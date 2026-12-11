@@ -62,7 +62,7 @@ public class ReserveTransferStepHandler implements ReserveTransferStep {
 
             var transfer = this.transferRepository.getReferenceById(input.transferId());
 
-            transfer.reserved(input.positionReservationId());
+            transfer.reserved(input.walletReservationId());
 
             this.transferRepository.save(transfer);
 

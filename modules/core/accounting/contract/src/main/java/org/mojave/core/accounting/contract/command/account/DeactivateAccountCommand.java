@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.account;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.identifier.accounting.AccountId;
@@ -30,7 +32,7 @@ public interface DeactivateAccountCommand {
 
     String TOPIC_NAME = "tp-accounting.deactivate-account-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull AccountId accountId) { }
 

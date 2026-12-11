@@ -31,12 +31,11 @@ public class WalletTagRequiredException extends UncheckedDomainException {
 
     public static final String CODE = "WALLET_TAG_REQUIRED";
 
-    private static final String TEMPLATE = "Wallet tag is required to create a wallet.";
+    private static final String TEMPLATE = "Wallet Tag is required.";
 
     public WalletTagRequiredException() {
 
-        super(new ErrorTemplate(CODE, TEMPLATE, new String[]{}));
-
+        super(new ErrorTemplate(CODE, TEMPLATE, new String[0]));
     }
 
     public static WalletTagRequiredException from(final Map<String, String> extras) {
@@ -48,16 +47,6 @@ public class WalletTagRequiredException extends UncheckedDomainException {
     public Map<String, String> extras() {
 
         return Map.of();
-    }
-
-    public static class Keys {
-
-        public static final String WALLET_OWNER_ID = "walletOwnerId";
-
-        public static final String CURRENCY = "currency";
-
-        public static final String TAG = "tag";
-
     }
 
 }

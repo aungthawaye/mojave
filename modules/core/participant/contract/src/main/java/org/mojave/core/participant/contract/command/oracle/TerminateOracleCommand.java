@@ -20,6 +20,8 @@
 
 package org.mojave.core.participant.contract.command.oracle;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.identifier.participant.OracleId;
@@ -30,7 +32,7 @@ public interface TerminateOracleCommand {
 
     String TOPIC_NAME = "tp-participant.terminate-oracle-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull OracleId oracleId) { }
 

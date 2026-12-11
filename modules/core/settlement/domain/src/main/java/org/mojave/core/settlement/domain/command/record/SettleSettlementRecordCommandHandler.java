@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.domain.command.record;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.core.settlement.contract.command.record.SettleSettlementRecordCommand;
 import org.mojave.core.settlement.contract.exception.record.SettlementRecordNotFoundException;
@@ -10,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class SettleSettlementRecordCommandHandler implements SettleSettlementRecordCommand {
 
     private final SettlementRecordRepository settlementRecordRepository;

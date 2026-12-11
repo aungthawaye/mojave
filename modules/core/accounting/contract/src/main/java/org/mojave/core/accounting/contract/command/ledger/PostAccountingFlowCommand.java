@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.ledger;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.core.accounting.contract.exception.ledger.DuplicatePostingInLedgerException;
@@ -50,7 +52,7 @@ public interface PostAccountingFlowCommand {
 
     String TOPIC_NAME = "tp-accounting.post-accounting-flow-command";
 
-    Output execute(Input input) throws
+    Output execute(@NotNull @Valid Input input) throws
                                 InsufficientBalanceInAccountException,
                                 OverdraftLimitReachedInAccountException,
                                 DuplicatePostingInLedgerException,

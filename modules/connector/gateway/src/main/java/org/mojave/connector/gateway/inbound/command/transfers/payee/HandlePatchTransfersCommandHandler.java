@@ -20,6 +20,8 @@
 
 package org.mojave.connector.gateway.inbound.command.transfers.payee;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.connector.adapter.fsp.FspCoreAdapter;
 import org.mojave.rail.fspiop.component.error.FspiopErrors;
@@ -31,6 +33,7 @@ import org.springframework.stereotype.Service;
 import java.util.Objects;
 
 @Service
+@Validated
 public class HandlePatchTransfersCommandHandler implements HandlePatchTransfersCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

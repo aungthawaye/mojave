@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.account;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.core.accounting.contract.command.account.CreateAccountCommand;
 import org.mojave.core.accounting.contract.engine.LedgerEngine;
 import org.mojave.core.accounting.contract.exception.account.AccountCodeAlreadyExistsException;
@@ -38,6 +40,7 @@ import java.math.BigDecimal;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CreateAccountCommandHandler implements CreateAccountCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateAccountCommandHandler.class);

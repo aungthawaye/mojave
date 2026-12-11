@@ -34,6 +34,7 @@ import org.springframework.context.event.SimpleApplicationEventMulticaster;
 import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.core.task.TaskDecorator;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
@@ -41,6 +42,12 @@ import java.util.concurrent.Executor;
 
 @EnableAsync
 public class MiscConfiguration {
+
+    @Bean
+    public static MethodValidationPostProcessor methodValidationPostProcessor() {
+
+        return new MethodValidationPostProcessor();
+    }
 
     static {
         AmazonCorrettoCryptoProvider.install();

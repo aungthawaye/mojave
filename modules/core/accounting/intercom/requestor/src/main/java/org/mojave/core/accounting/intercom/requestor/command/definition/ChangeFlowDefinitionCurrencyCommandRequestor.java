@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.intercom.requestor.command.definition;
 
+import org.springframework.validation.annotation.Validated;
+
 import io.nats.client.Connection;
 import org.mojave.core.accounting.contract.command.definition.ChangeFlowDefinitionCurrencyCommand;
 import org.mojave.core.accounting.contract.exception.AccountingExceptionResolver;
@@ -35,6 +37,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Objects;
 
 @Component
+@Validated
 public class ChangeFlowDefinitionCurrencyCommandRequestor implements ChangeFlowDefinitionCurrencyCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ChangeFlowDefinitionCurrencyCommandRequestor.class);

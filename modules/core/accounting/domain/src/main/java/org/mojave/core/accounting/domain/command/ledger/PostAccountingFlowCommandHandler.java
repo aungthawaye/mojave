@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.ledger;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.core.accounting.contract.command.ledger.PostAccountingFlowCommand;
 import org.mojave.core.accounting.contract.engine.LedgerEngine;
 import org.mojave.core.accounting.contract.exception.account.AccountNotActiveException;
@@ -47,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 @Service
+@Validated
 public class PostAccountingFlowCommandHandler implements PostAccountingFlowCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

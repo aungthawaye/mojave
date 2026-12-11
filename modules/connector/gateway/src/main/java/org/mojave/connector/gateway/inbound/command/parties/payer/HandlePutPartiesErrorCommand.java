@@ -19,13 +19,16 @@
  */
 package org.mojave.connector.gateway.inbound.command.parties.payer;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.rail.fspiop.component.type.Payee;
 import org.mojave.rail.fspiop.spec.ErrorInformationObject;
 import org.mojave.rail.fspiop.spec.PartyIdType;
 
 public interface HandlePutPartiesErrorCommand {
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(Payee payee,
                  PartyIdType partyIdType,

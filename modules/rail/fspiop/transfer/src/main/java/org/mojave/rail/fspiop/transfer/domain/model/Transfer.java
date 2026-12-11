@@ -51,7 +51,7 @@ import org.mojave.scheme.rule.converter.identifier.participant.FspIdJavaType;
 import org.mojave.scheme.rule.converter.identifier.transaction.TransactionIdJavaType;
 import org.mojave.scheme.rule.converter.identifier.transfer.TransferIdJavaType;
 import org.mojave.scheme.rule.converter.identifier.transfer.UdfTransferIdJavaType;
-import org.mojave.scheme.rule.converter.identifier.wallet.PositionUpdateIdJavaType;
+import org.mojave.rail.fspiop.transfer.domain.converter.WalletReservationIdConverter;
 import org.mojave.scheme.rule.enums.Direction;
 import org.mojave.scheme.rule.enums.transfer.AbortReason;
 import org.mojave.scheme.rule.enums.transfer.DisputeReason;
@@ -60,7 +60,7 @@ import org.mojave.scheme.rule.identifier.participant.FspId;
 import org.mojave.scheme.rule.identifier.transaction.TransactionId;
 import org.mojave.scheme.rule.identifier.transfer.TransferId;
 import org.mojave.scheme.rule.identifier.transfer.UdfTransferId;
-import org.mojave.scheme.rule.identifier.wallet.PositionUpdateId;
+import org.mojave.core.wallet.contract.identifier.ReservationId;
 import org.mojave.rail.fspiop.transfer.contract.data.TransferData;
 import org.mojave.rail.fspiop.spec.AmountType;
 import org.mojave.rail.fspiop.spec.Currency;
@@ -333,37 +333,9 @@ public class Transfer extends JpaEntity<TransferId> implements DataConversion<Tr
     @Convert(converter = JpaInstantConverter.class)
     protected Instant requestExpiration;
 
-    @Basic
-    @JavaType(PositionUpdateIdJavaType.class)
-    @JdbcTypeCode(BIGINT)
-    @Column(
-        name = "reservation_id",
-        unique = true)
-    protected PositionUpdateId reservationId;
-    
-    @Basic
-    @JavaType(PositionUpdateIdJavaType.class)
-    @JdbcTypeCode(BIGINT)
-    @Column(
-        name = "payer_commit_id",
-        unique = true)
-    protected PositionUpdateId payerCommitId;
-
-    @Basic
-    @JavaType(PositionUpdateIdJavaType.class)
-    @JdbcTypeCode(BIGINT)
-    @Column(
-        name = "payee_commit_id",
-        unique = true)
-    protected PositionUpdateId payeeCommitId;
-
-    @Basic
-    @JavaType(PositionUpdateIdJavaType.class)
-    @JdbcTypeCode(BIGINT)
-    @Column(
-        name = "rollback_id",
-        unique = true)
-    protected PositionUpdateId rollbackId;
+    @Convert(converter = WalletReservationIdConverter.class)
+    @Column(name = "reservation_id", unique = true, precision = 39, scale = 0)
+    protected ReservationId reservationId;
 
     @Column(
         name = "status",
@@ -584,7 +556,7 @@ public class Transfer extends JpaEntity<TransferId> implements DataConversion<Tr
         return this.id;
     }
 
-    public void reserved(PositionUpdateId reservationId) {
+    public void reserved(ReservationId reservationId) {
 
         Objects.requireNonNull(reservationId);
 

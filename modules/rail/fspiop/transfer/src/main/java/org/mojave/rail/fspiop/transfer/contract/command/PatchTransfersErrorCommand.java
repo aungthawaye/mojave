@@ -19,13 +19,16 @@
  */
 package org.mojave.rail.fspiop.transfer.contract.command;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.scheme.rule.identifier.transfer.UdfTransferId;
 import org.mojave.rail.fspiop.foundation.component.FspiopHttpRequest;
 import org.mojave.rail.fspiop.spec.ErrorInformationObject;
 
 public interface PatchTransfersErrorCommand {
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(FspiopHttpRequest request,
                  UdfTransferId udfTransferId,

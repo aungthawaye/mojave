@@ -20,6 +20,8 @@
 
 package org.mojave.core.participant.domain.command.fsp;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.participant.contract.command.fsp.RemoveFspGroupCommand;
@@ -35,6 +37,7 @@ import java.util.Objects;
 
 @Service
 @Primary
+@Validated
 public class RemoveFspGroupCommandHandler implements RemoveFspGroupCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

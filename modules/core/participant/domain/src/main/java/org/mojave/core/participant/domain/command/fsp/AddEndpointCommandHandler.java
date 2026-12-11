@@ -20,6 +20,8 @@
 
 package org.mojave.core.participant.domain.command.fsp;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.scheme.rule.enums.TerminationStatus;
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.component.misc.logger.ObjectLogger;
@@ -36,6 +38,7 @@ import java.util.Objects;
 
 @Service
 @Primary
+@Validated
 public class AddEndpointCommandHandler implements AddEndpointCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AddEndpointCommandHandler.class);

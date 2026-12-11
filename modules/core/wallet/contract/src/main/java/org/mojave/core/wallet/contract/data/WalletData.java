@@ -21,10 +21,10 @@
 package org.mojave.core.wallet.contract.data;
 
 import org.mojave.scheme.rule.enums.Currency;
+import org.mojave.scheme.rule.enums.wallet.WalletLifecycle;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 import org.mojave.scheme.rule.identifier.wallet.WalletOwnerId;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -33,6 +33,7 @@ public record WalletData(WalletId walletId,
                          Currency currency,
                          String tag,
                          String name,
+                         WalletLifecycle lifecycle,
                          Instant createdAt) {
 
     @Override

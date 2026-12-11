@@ -19,12 +19,15 @@
  */
 package org.mojave.rail.fspiop.quoting.contract.command;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.scheme.rule.identifier.quoting.UdfQuoteId;
 import org.mojave.rail.fspiop.foundation.component.FspiopHttpRequest;
 
 public interface GetQuotesCommand {
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(FspiopHttpRequest request, UdfQuoteId udfQuoteId) { }
 

@@ -20,13 +20,15 @@
 
 package org.mojave.rail.fspiop.transfer.domain.command;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.scheme.rule.enums.Direction;
 import org.mojave.scheme.rule.enums.participant.EndpointType;
 import org.mojave.scheme.rule.enums.transfer.AbortReason;
 import org.mojave.scheme.rule.enums.transfer.TransferStatus;
 import org.mojave.scheme.rule.identifier.transaction.TransactionId;
 import org.mojave.scheme.rule.identifier.transfer.TransferId;
-import org.mojave.scheme.rule.identifier.wallet.PositionUpdateId;
+import org.mojave.core.wallet.contract.identifier.ReservationId;
 import org.mojave.scheme.rule.type.participant.FspCode;
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.participant.contract.data.FspData;
@@ -62,6 +64,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 @Service
+@Validated
 public class PutTransfersCommandHandler implements PutTransfersCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PutTransfersCommandHandler.class);
@@ -142,7 +145,7 @@ public class PutTransfersCommandHandler implements PutTransfersCommand {
 
         TransferId transferId = null;
         TransferStatus state = null;
-        PositionUpdateId reservationId = null;
+        ReservationId reservationId = null;
         Currency currency = null;
         BigDecimal transferAmount = null;
         TransactionId transactionId = null;

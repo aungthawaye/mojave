@@ -1,13 +1,13 @@
 package org.mojave.core.wallet.contract.command;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import org.mojave.scheme.rule.enums.Currency;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 import org.mojave.scheme.rule.identifier.wallet.WalletOwnerId;
-import org.mojave.component.misc.constraint.StringSizeConstraints;
 
 public interface CreateWalletCommand {
 
@@ -15,12 +15,12 @@ public interface CreateWalletCommand {
 
     String TOPIC_NAME = "tp-wallet.create-wallet-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull WalletOwnerId walletOwnerId,
                  @JsonProperty(required = true) @NotNull Currency currency,
-                 @JsonProperty(required = true) @NotNull String tag,
-                 @JsonProperty(required = true) @NotNull @NotBlank @Size(max = StringSizeConstraints.MAX_NAME_TITLE_LENGTH) String name) { }
+                 @JsonProperty(required = true) @NotNull @NotBlank String name,
+                 String tag) { }
 
     record Output(WalletId walletId) { }
 

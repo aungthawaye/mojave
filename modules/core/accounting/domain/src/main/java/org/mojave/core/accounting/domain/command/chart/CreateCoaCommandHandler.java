@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.chart;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.accounting.contract.command.chart.CreateCoaCommand;
@@ -34,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CreateCoaCommandHandler implements CreateCoaCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CreateCoaCommandHandler.class);

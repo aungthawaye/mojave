@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.chart;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -36,7 +38,7 @@ public interface CreateCoaEntryCommand {
 
     String TOPIC_NAME = "tp-accounting.create-coa-entry-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull CoaId coaId,
                  @JsonProperty(required = true) @NotNull String category,

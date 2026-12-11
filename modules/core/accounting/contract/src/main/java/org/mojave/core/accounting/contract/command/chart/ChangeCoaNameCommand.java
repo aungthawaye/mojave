@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.chart;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -32,7 +34,7 @@ public interface ChangeCoaNameCommand {
 
     String TOPIC_NAME = "tp-accounting.change-coa-name-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull CoaId coaId,
                  @JsonProperty(required = true) @Size(max = StringSizeConstraints.MAX_NAME_TITLE_LENGTH) String name) { }

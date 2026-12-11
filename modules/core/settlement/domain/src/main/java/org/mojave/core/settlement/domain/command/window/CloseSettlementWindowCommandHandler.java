@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.domain.command.window;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.core.settlement.contract.command.window.CloseSettlementWindowCommand;
 import org.mojave.core.settlement.contract.exception.window.SettlementWindowNotFoundException;
@@ -11,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CloseSettlementWindowCommandHandler implements CloseSettlementWindowCommand {
 
     private final SettlementWindowRepository settlementWindowRepository;

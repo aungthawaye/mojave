@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.contract.command.record;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,7 +26,7 @@ public interface CreateSettlementRecordCommand {
 
     String TOPIC_NAME = "tp-settlement.create-settlement-record-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull TransactionId transactionId,
                  @JsonProperty(required = true) @NotNull ScenarioType scenario,

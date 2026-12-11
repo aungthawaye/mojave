@@ -1,8 +1,8 @@
 package org.mojave.core.wallet.domain;
 
 import org.mojave.component.misc.handy.EnvOrProperty;
-import org.mojave.core.wallet.contract.engine.WalletEngine;
-import org.mojave.core.wallet.engine.mysql.MySqlWalletEngine;
+import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
+import org.mojave.core.wallet.engine.mysql.MySqlWalletOperationEngine;
 import org.springframework.context.annotation.Bean;
 
 public class WalletDomainDependencies implements WalletDomainConfiguration.RequiredDependencies {
@@ -29,10 +29,10 @@ public class WalletDomainDependencies implements WalletDomainConfiguration.Requi
 
     @Bean
     @Override
-    public WalletEngine walletEngine() {
+    public WalletOperationEngine walletOperationEngine() {
 
-        return new MySqlWalletEngine(new MySqlWalletEngine.WalletDbSettings(
-            new MySqlWalletEngine.WalletDbSettings.Connection(
+        return new MySqlWalletOperationEngine(new MySqlWalletOperationEngine.WalletDbSettings(
+            new MySqlWalletOperationEngine.WalletDbSettings.Connection(
                 EnvOrProperty.get(MYSQL_WALLET_DB_URL), EnvOrProperty.get(MYSQL_WALLET_DB_USER),
                 EnvOrProperty.get(MYSQL_WALLET_DB_PASSWORD),
                 Long.parseLong(EnvOrProperty.get(MYSQL_WALLET_DB_CONNECTION_TIMEOUT)),
@@ -40,8 +40,8 @@ public class WalletDomainDependencies implements WalletDomainConfiguration.Requi
                 Long.parseLong(EnvOrProperty.get(MYSQL_WALLET_DB_MAX_LIFETIME_TIMEOUT)),
                 Long.parseLong(EnvOrProperty.get(MYSQL_WALLET_DB_IDLE_TIMEOUT)),
                 Long.parseLong(EnvOrProperty.get(MYSQL_WALLET_DB_KEEPALIVE_TIMEOUT)), false),
-            new MySqlWalletEngine.WalletDbSettings.Pool(
-                "accounting-ledgerOperation",
+            new MySqlWalletOperationEngine.WalletDbSettings.Pool(
+                "wallet-operation-engine",
                 Integer.parseInt(EnvOrProperty.get(MYSQL_WALLET_DB_MIN_POOL_SIZE)),
                 Integer.parseInt(EnvOrProperty.get(MYSQL_WALLET_DB_MAX_POOL_SIZE)))));
     }

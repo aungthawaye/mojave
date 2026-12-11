@@ -1,5 +1,7 @@
 package org.mojave.core.participant.intercom.requestor.command.ssp;
 
+import org.springframework.validation.annotation.Validated;
+
 import io.nats.client.Connection;
 import org.mojave.component.misc.error.MojaveErrorResponse;
 import org.mojave.component.misc.exception.UncheckedDomainException;
@@ -15,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.Objects;
 
 @Component
+@Validated
 public class ChangeSspEndpointCommandRequestor implements ChangeSspEndpointCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ChangeSspEndpointCommandRequestor.class);

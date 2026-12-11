@@ -20,6 +20,8 @@
 
 package org.mojave.core.participant.contract.command.fsp;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -33,10 +35,10 @@ public interface DeactivateEndpointCommand {
 
     String TOPIC_NAME = "tp-participant.deactivate-endpoint-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(@JsonProperty(required = true) @NotNull FspId fspId,
-                 @JsonProperty(required = true) @NotNull @NotBlank EndpointType type) { }
+                 @JsonProperty(required = true) @NotNull EndpointType type) { }
 
     record Output(FspEndpointId fspEndpointId, boolean deactivated) { }
 

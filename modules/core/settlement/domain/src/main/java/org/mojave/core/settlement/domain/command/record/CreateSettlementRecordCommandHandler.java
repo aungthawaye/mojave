@@ -1,5 +1,7 @@
 package org.mojave.core.settlement.domain.command.record;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Write;
 import org.mojave.core.settlement.contract.command.record.CreateSettlementRecordCommand;
 import org.mojave.core.settlement.contract.exception.definition.SettlementModelDefinitionNotFoundException;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CreateSettlementRecordCommandHandler implements CreateSettlementRecordCommand {
 
     private final SettlementModelDefinitionRepository settlementModelDefinitionRepository;

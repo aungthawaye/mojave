@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.definition;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.enums.Currency;
@@ -31,7 +33,7 @@ public interface ChangeFlowDefinitionCurrencyCommand {
 
     String TOPIC_NAME = "tp-accounting.change-flow-definition-currency-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     /**
      * Input specifying the definition to change currency.

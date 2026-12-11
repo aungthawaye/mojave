@@ -28,7 +28,7 @@ import org.mojave.scheme.rule.identifier.participant.FspId;
 import org.mojave.scheme.rule.identifier.transaction.TransactionId;
 import org.mojave.scheme.rule.identifier.transfer.TransferId;
 import org.mojave.scheme.rule.identifier.transfer.UdfTransferId;
-import org.mojave.scheme.rule.identifier.wallet.PositionUpdateId;
+import org.mojave.core.wallet.contract.identifier.ReservationId;
 import org.mojave.rail.fspiop.spec.Currency;
 import org.mojave.rail.fspiop.spec.PartyIdType;
 
@@ -48,7 +48,7 @@ public record TransferData(TransferId transferId,
                            Currency currency,
                            BigDecimal transferAmount,
                            Instant requestExpiration,
-                           PositionUpdateId reservationId,
+                           ReservationId reservationId,
                            TransferStatus status,
                            Instant receivedAt,
                            Instant reservedAt,

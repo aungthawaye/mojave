@@ -187,7 +187,7 @@ Domain models: Chart, Account, FlowDefinition, FlowLine, Movement
 Domain models: Position, Balance, PositionUpdate
 
 **Commands:**
-- ReservePositionCommand
+- ReserveTransferCommand
 - CommitPositionCommand
 - RollbackPositionCommand
 - DepositCommand, WithdrawCommand

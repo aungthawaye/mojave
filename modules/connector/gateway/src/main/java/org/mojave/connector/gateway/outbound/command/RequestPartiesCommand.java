@@ -19,6 +19,9 @@
  */
 package org.mojave.connector.gateway.outbound.command;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.rail.fspiop.component.exception.FspiopException;
 import org.mojave.rail.fspiop.component.type.Payee;
 import org.mojave.rail.fspiop.spec.PartiesTypeIDPutResponse;
@@ -26,7 +29,7 @@ import org.mojave.rail.fspiop.spec.PartyIdType;
 
 public interface RequestPartiesCommand {
 
-    Output execute(Input input) throws FspiopException;
+    Output execute(@NotNull @Valid Input input) throws FspiopException;
 
     record Input(Payee payee, PartyIdType partyIdType, String partyId, String subId) { }
 

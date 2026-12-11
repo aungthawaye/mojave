@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.definition;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.core.accounting.contract.command.definition.AddFlowDefinitionLineCommand;
 import org.mojave.core.accounting.contract.exception.definition.FlowDefinitionNotFoundException;
 import org.mojave.core.accounting.domain.cache.AccountCache;
@@ -35,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class AddFlowDefinitionLineCommandHandler implements AddFlowDefinitionLineCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AddFlowDefinitionLineCommandHandler.class);

@@ -20,11 +20,11 @@
 
 package org.mojave.rail.fspiop.transfer.domain.command;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.participant.contract.data.FspData;
 import org.mojave.core.participant.store.ParticipantStore;
-import org.mojave.core.wallet.contract.exception.position.NoPositionUpdateForTransactionException;
-import org.mojave.core.wallet.contract.exception.position.PositionLimitExceededException;
 import org.mojave.rail.fspiop.component.error.FspiopErrors;
 import org.mojave.rail.fspiop.component.exception.FspiopException;
 import org.mojave.rail.fspiop.component.handy.FspiopErrorResponder;
@@ -47,7 +47,7 @@ import org.mojave.scheme.rule.enums.transfer.AbortReason;
 import org.mojave.scheme.rule.identifier.transaction.TransactionId;
 import org.mojave.scheme.rule.identifier.transfer.TransferId;
 import org.mojave.scheme.rule.identifier.transfer.UdfTransferId;
-import org.mojave.scheme.rule.identifier.wallet.PositionUpdateId;
+import org.mojave.core.wallet.contract.identifier.ReservationId;
 import org.mojave.scheme.rule.type.participant.FspCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,6 +58,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 @Service
+@Validated
 public class PostTransfersCommandHandler implements PostTransfersCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PostTransfersCommandHandler.class);
@@ -124,7 +125,7 @@ public class PostTransfersCommandHandler implements PostTransfersCommand {
         TransactionId transactionId = null;
         Instant transactionAt = null;
         TransferId transferId;
-        PositionUpdateId positionReservationId;
+        ReservationId walletReservationId;
 
         FspCode payerFspCode = null;
         FspData payerFsp = null;
@@ -172,28 +173,7 @@ public class PostTransfersCommandHandler implements PostTransfersCommand {
                         new BigDecimal(agreement.transferAmount().getAmount()),
                         agreement.subScenario()));
 
-                positionReservationId = reservePayerPositionOutput.positionReservationId();
-
-            } catch (NoPositionUpdateForTransactionException e) {
-
-                LOGGER.error("Error:", e);
-
-                this.abortTransferStepProducer.publish(
-                    new AbortTransferStep.Input(
-                        udfTransferId, transactionId, transferId,
-                        AbortReason.POSITION_RESERVATION_FAILURE, Direction.TO_PAYEE, null));
-
-                throw new FspiopException(FspiopErrors.INTERNAL_SERVER_ERROR, e.getMessage());
-
-            } catch (PositionLimitExceededException e) {
-
-                LOGGER.error("Error:", e);
-
-                this.abortTransferStepProducer.publish(new AbortTransferStep.Input(
-                    udfTransferId, transactionId, transferId, AbortReason.POSITION_LIMIT_EXCEEDED,
-                    Direction.TO_PAYEE, null));
-
-                throw new FspiopException(FspiopErrors.PAYER_LIMIT_ERROR);
+                walletReservationId = reservePayerPositionOutput.walletReservationId();
 
             } catch (Exception e) {
 
@@ -206,7 +186,7 @@ public class PostTransfersCommandHandler implements PostTransfersCommand {
 
                 this.reserveTransferStep.execute(
                     new ReserveTransferStep.Input(
-                        udfTransferId, transactionId, transferId, positionReservationId));
+                        udfTransferId, transactionId, transferId, walletReservationId));
 
             } catch (Exception e) {
 
@@ -214,7 +194,7 @@ public class PostTransfersCommandHandler implements PostTransfersCommand {
 
                 this.rollbackReservationStepProducer.publish(new RollbackReservationStep.Input(
                     udfTransferId, transactionId, transferId,
-                    reservePayerPositionOutput.positionReservationId(),
+                    reservePayerPositionOutput.walletReservationId(),
                     "Failed to update the Transfer state to RESERVED."));
 
                 this.abortTransferStepProducer.publish(
@@ -240,7 +220,7 @@ public class PostTransfersCommandHandler implements PostTransfersCommand {
 
                 this.rollbackReservationStepProducer.publish(new RollbackReservationStep.Input(
                     udfTransferId, transactionId, transferId,
-                    reservePayerPositionOutput.positionReservationId(), e.getMessage()));
+                    reservePayerPositionOutput.walletReservationId(), e.getMessage()));
 
                 this.abortTransferStepProducer.publish(new AbortTransferStep.Input(
                     udfTransferId, transactionId, transferId, AbortReason.UNABLE_TO_REACH_PAYEE,

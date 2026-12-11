@@ -19,13 +19,16 @@
  */
 package org.mojave.rail.fspiop.lookup.contract.command;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
 import org.mojave.rail.fspiop.foundation.component.FspiopHttpRequest;
 import org.mojave.rail.fspiop.spec.ErrorInformationObject;
 import org.mojave.rail.fspiop.spec.PartyIdType;
 
 public interface PutPartiesErrorCommand {
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     record Input(FspiopHttpRequest request,
                  PartyIdType partyIdType,

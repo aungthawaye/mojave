@@ -270,7 +270,7 @@ Key tables by module:
 `modules/core/accounting/contract/src/main/java/org/mojave/accounting/contract/command/ledgerOperation/PostLedgerFlowCommand.java`
 
 ### Wallet Core
-`modules/core/wallet/contract/src/main/java/org/mojave/wallet/contract/command/position/ReservePositionCommand.java`
+`modules/core/wallet/contract/src/main/java/org/mojave/core/wallet/contract/command/v2/ReserveTransferCommand.java`
 
 ### Settlement Core
 `modules/core/settlement/domain/src/main/java/org/mojave/settlement/domain/model/SettlementDefinition.java`

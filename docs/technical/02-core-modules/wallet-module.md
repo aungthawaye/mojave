@@ -1,92 +1,24 @@
-# Wallet Module
+# Wallet module
 
-## Overview
+Wallet commands express complete external funding, wallet-to-wallet transfers, reservations,
+capacity changes and account lifecycle operations. Both MySQL and TigerBeetle implement the paired
+operation model through `WalletOperationEngine`.
 
-The Wallet module manages FSP liquidity positions with Net Debit Cap (NDC) enforcement and the reserve-commit-rollback workflow for safe fund management.
+The public command contracts live in `org.mojave.core.wallet.contract.command.v2`:
 
-## Domain Model
+- CreateWallet and TerminateWallet manage recoverable provisioning and closure.
+- DepositFunds and WithdrawFunds record external funds; ReverseWithdrawal posts a unique compensation.
+- TransferFunds posts both wallets atomically.
+- ReserveTransfer fixes both wallets, currency and amount; CommitTransfer posts the reservation,
+  while ReleaseTransfer releases it without changing posted balances.
+- IncreaseCapacity and DecreaseCapacity adjust the outgoing allowance independently of funding.
 
-### ReservePositionCommand
+Every mutation has a durable command ID. The domain journal retains original intent and responses;
+engine-side deduplication covers crashes after engine success but before domain completion.
 
-**Source:** `/Users/aungthawaye/Development/Jdev/mojave/modules/core/wallet/contract/src/main/java/org/mojave/wallet/contract/command/position/ReservePositionCommand.java`
+The previous single-wallet balance/position/NDC command implementation has been removed. Existing
+Flyway history remains unchanged, and legacy wallet state requires explicit reconciliation and
+migration before cutover.
 
-```java
-public interface ReservePositionCommand {
-    Output execute(Input input);
-
-    record Input(
-        WalletOwnerId walletOwnerId,
-        Currency currency,
-        BigDecimal amount,
-        TransactionId transactionId,
-        Instant transactionAt,
-        String description
-    ) {}
-
-    record Output(
-        PositionUpdateId positionUpdateId,
-        WalletId positionId,
-        PositionAction action,
-        BigDecimal oldPosition,
-        BigDecimal newPosition,
-        BigDecimal oldReserved,
-        BigDecimal newReserved,
-        BigDecimal netDebitCap
-    ) {}
-}
-```
-
-## Position Reservation Flow
-
-```mermaid
-sequenceDiagram
-    participant Caller
-    participant Handler as ReservePositionCommandHandler
-    participant Position
-    participant DB
-
-    Caller->>Handler: execute(Input)
-    Handler->>DB: Load position (with lock)
-    DB-->>Handler: Position(amount, reserved, ndcLimit)
-
-    Handler->>Handler: Calculate: effectivePos = pos - amount - reserved
-    Handler->>Handler: Check: effectivePos >= -ndcLimit
-
-    alt NDC Check Passes
-        Handler->>Position: Increment reserved
-        Handler->>DB: Save position
-        Handler->>DB: Create position update
-        Handler-->>Caller: Output (SUCCESS)
-    else NDC Exceeded
-        Handler-->>Caller: PositionLimitExceededException
-    end
-```
-
-### NDC Validation Logic
-
-```java
-public class PositionReservationValidator {
-    public void validateNdcLimit(
-        BigDecimal currentPosition,
-        BigDecimal currentReserved,
-        BigDecimal reservationAmount,
-        BigDecimal ndcLimit
-    ) {
-        BigDecimal effectivePosition = currentPosition
-            .subtract(reservationAmount)
-            .subtract(currentReserved);
-
-        if (effectivePosition.compareTo(ndcLimit.negate()) < 0) {
-            throw new PositionLimitExceededException(
-                "Effective position " + effectivePosition +
-                " would exceed NDC limit " + ndcLimit
-            );
-        }
-    }
-}
-```
-
-## See Also
-
-- [Wallet Management](../../product/03-features/wallet-management.md)
-- [Wallet and Positions](../../product/02-core-concepts/wallet-and-positions.md)
+See [Wallet commands v2](wallet-commands-v2.md) for contracts, invariants, retry behavior, wire
+subjects, provisioning, migrations, backend differences and validation.

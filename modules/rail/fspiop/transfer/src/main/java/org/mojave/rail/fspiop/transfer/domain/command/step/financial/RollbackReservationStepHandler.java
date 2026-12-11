@@ -22,7 +22,7 @@ package org.mojave.rail.fspiop.transfer.domain.command.step.financial;
 
 import org.mojave.scheme.rule.enums.transfer.DisputeReason;
 import org.mojave.component.misc.logger.ObjectLogger;
-import org.mojave.core.wallet.contract.command.position.RollbackReservationCommand;
+import org.mojave.core.wallet.contract.command.ReleaseTransferCommand;
 import org.mojave.rail.fspiop.component.error.FspiopErrors;
 import org.mojave.rail.fspiop.component.exception.FspiopException;
 import org.mojave.rail.fspiop.transfer.contract.command.step.financial.RollbackReservationStep;
@@ -41,17 +41,21 @@ public class RollbackReservationStepHandler implements RollbackReservationStep {
     private static final Logger LOGGER = LoggerFactory.getLogger(
         RollbackReservationStepHandler.class);
 
-    private final RollbackReservationCommand rollbackReservationCommand;
+    private final WalletCommandIdentity identities;
+
+    private final ReleaseTransferCommand releaseTransferCommand;
 
     private final DisputeTransferStepProducer disputeTransferStepProducer;
 
-    public RollbackReservationStepHandler(RollbackReservationCommand rollbackReservationCommand,
-                                          DisputeTransferStepProducer disputeTransferStepProducer) {
+    public RollbackReservationStepHandler(ReleaseTransferCommand releaseTransferCommand,
+                                          DisputeTransferStepProducer disputeTransferStepProducer,
+                                          final WalletCommandIdentity identities) {
 
-        Objects.requireNonNull(rollbackReservationCommand);
+        Objects.requireNonNull(releaseTransferCommand);
         Objects.requireNonNull(disputeTransferStepProducer);
 
-        this.rollbackReservationCommand = rollbackReservationCommand;
+        this.identities = identities;
+        this.releaseTransferCommand = releaseTransferCommand;
         this.disputeTransferStepProducer = disputeTransferStepProducer;
     }
 
@@ -66,14 +70,16 @@ public class RollbackReservationStepHandler implements RollbackReservationStep {
 
         try {
 
-            var rollbackReservationInput = new RollbackReservationCommand.Input(
-                input.positionReservationId(), "Roll back due to : " + input.error());
+            var rollbackReservationInput = new ReleaseTransferCommand.Input(
+                this.identities.get(input.transactionId(), WalletCommandIdentity.Purpose.RELEASE),
+                input.walletReservationId(),
+                "FSPIOP reservation release");
 
-            var rollbackReservationOutput = this.rollbackReservationCommand.execute(
+            var rollbackReservationOutput = this.releaseTransferCommand.execute(
                 rollbackReservationInput);
 
             var output = new RollbackReservationStep.Output(
-                rollbackReservationOutput.positionUpdateId());
+                rollbackReservationOutput);
 
             var endAt = System.nanoTime();
             LOGGER.info(

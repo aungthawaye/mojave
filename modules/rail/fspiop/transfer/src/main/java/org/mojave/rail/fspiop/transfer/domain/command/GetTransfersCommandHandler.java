@@ -19,6 +19,8 @@
  */
 package org.mojave.rail.fspiop.transfer.domain.command;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.component.jpa.routing.annotation.Read;
 import org.mojave.core.participant.store.ParticipantStore;
 import org.mojave.rail.fspiop.transfer.domain.TransferDomainConfiguration;
@@ -33,6 +35,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import java.util.Objects;
 
 @Service
+@Validated
 public class GetTransfersCommandHandler implements GetTransfersCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GetTransfersCommandHandler.class);

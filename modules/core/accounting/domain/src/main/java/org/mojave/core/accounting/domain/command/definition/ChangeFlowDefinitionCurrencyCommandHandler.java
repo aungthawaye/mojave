@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.definition;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.core.accounting.contract.command.definition.ChangeFlowDefinitionCurrencyCommand;
 import org.mojave.core.accounting.contract.exception.definition.FlowDefinitionAlreadyConfiguredException;
 import org.mojave.core.accounting.contract.exception.definition.FlowDefinitionNotFoundException;
@@ -34,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Objects;
 
 @Service
+@Validated
 public class ChangeFlowDefinitionCurrencyCommandHandler
     implements ChangeFlowDefinitionCurrencyCommand {
 

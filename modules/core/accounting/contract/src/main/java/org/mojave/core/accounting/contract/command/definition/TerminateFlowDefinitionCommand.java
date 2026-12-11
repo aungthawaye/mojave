@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.contract.command.definition;
 
+import jakarta.validation.Valid;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import org.mojave.scheme.rule.identifier.accounting.FlowDefinitionId;
@@ -30,7 +32,7 @@ public interface TerminateFlowDefinitionCommand {
 
     String TOPIC_NAME = "tp-accounting.terminate-flow-definition-command";
 
-    Output execute(Input input);
+    Output execute(@NotNull @Valid Input input);
 
     /**
      * Input specifying the definition to terminate.

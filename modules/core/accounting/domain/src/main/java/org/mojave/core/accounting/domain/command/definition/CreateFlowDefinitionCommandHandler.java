@@ -20,6 +20,8 @@
 
 package org.mojave.core.accounting.domain.command.definition;
 
+import org.springframework.validation.annotation.Validated;
+
 import org.mojave.core.accounting.contract.command.definition.CreateFlowDefinitionCommand;
 import org.mojave.core.accounting.contract.exception.definition.FlowDefinitionAlreadyConfiguredException;
 import org.mojave.core.accounting.contract.exception.definition.FlowDefinitionNameTakenException;
@@ -39,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Objects;
 
 @Service
+@Validated
 public class CreateFlowDefinitionCommandHandler implements CreateFlowDefinitionCommand {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(

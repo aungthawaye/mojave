@@ -25,7 +25,7 @@ import org.mojave.scheme.rule.identifier.participant.FspId;
 import org.mojave.scheme.rule.identifier.transaction.TransactionId;
 import org.mojave.scheme.rule.identifier.transfer.TransferId;
 import org.mojave.scheme.rule.identifier.transfer.UdfTransferId;
-import org.mojave.scheme.rule.identifier.wallet.PositionUpdateId;
+import org.mojave.core.wallet.contract.identifier.ReservationId;
 import org.mojave.rail.fspiop.component.exception.FspiopException;
 import org.mojave.rail.fspiop.spec.Currency;
 
@@ -40,7 +40,7 @@ public interface FetchTransferStep {
 
     record Output(TransferId transferId,
                   TransferStatus state,
-                  PositionUpdateId reservationId,
+                  ReservationId reservationId,
                   Currency currency,
                   BigDecimal transferAmount,
                   BigDecimal payeeFspFee,
