@@ -84,6 +84,7 @@ public class Wallet extends JpaEntity<WalletId> implements DataConversion<Wallet
         name = "lifecycle",
         length = StringSizeConstraints.MAX_ENUM_LENGTH,
         nullable = false)
+    @Enumerated(EnumType.STRING)
     protected WalletLifecycle lifecycle;
 
     @Column(name = "created_at")
@@ -104,10 +105,12 @@ public class Wallet extends JpaEntity<WalletId> implements DataConversion<Wallet
 
     public void activate() {
 
+        this.lifecycle = WalletLifecycle.ACTIVATED;
     }
 
     public void close() {
 
+        this.lifecycle = WalletLifecycle.CLOSED;
     }
 
     @Override
@@ -118,29 +121,15 @@ public class Wallet extends JpaEntity<WalletId> implements DataConversion<Wallet
             this.lifecycle, this.createdAt);
     }
 
+    public void deactivate() {
+
+        this.lifecycle = WalletLifecycle.DEACTIVATED;
+    }
+
     @Override
     public WalletId getId() {
 
         return this.id;
-    }
-
-    public Wallet tag(final String tag) {
-
-        if (tag == null || tag.isBlank()) {
-
-            throw new WalletTagRequiredException();
-        }
-
-        final var value = tag.trim();
-
-        if (value.length() > StringSizeConstraints.MAX_NAME_TITLE_LENGTH) {
-
-            throw new WalletTagTooLongException();
-        }
-
-        this.tag = value;
-
-        return this;
     }
 
     public Wallet name(final String name) {
@@ -158,6 +147,30 @@ public class Wallet extends JpaEntity<WalletId> implements DataConversion<Wallet
         }
 
         this.name = value;
+
+        return this;
+    }
+
+    public void suspend() {
+
+        this.lifecycle = WalletLifecycle.SUSPENDED;
+    }
+
+    public Wallet tag(final String tag) {
+
+        if (tag == null || tag.isBlank()) {
+
+            throw new WalletTagRequiredException();
+        }
+
+        final var value = tag.trim();
+
+        if (value.length() > StringSizeConstraints.MAX_NAME_TITLE_LENGTH) {
+
+            throw new WalletTagTooLongException();
+        }
+
+        this.tag = value;
 
         return this;
     }

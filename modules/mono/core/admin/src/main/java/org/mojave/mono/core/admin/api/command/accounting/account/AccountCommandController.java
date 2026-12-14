@@ -6,7 +6,7 @@ import org.mojave.core.accounting.contract.command.account.CreateAccountByCatego
 import org.mojave.core.accounting.contract.command.account.CreateAccountCommand;
 import org.mojave.core.accounting.contract.command.account.DeactivateAccountCommand;
 import org.mojave.core.accounting.contract.command.account.TerminateAccountCommand;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

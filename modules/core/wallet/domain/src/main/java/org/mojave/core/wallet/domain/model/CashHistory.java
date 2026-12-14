@@ -16,9 +16,10 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.mojave.component.jpa.JpaEntity;
 import org.mojave.component.jpa.JpaInstantConverter;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletOperationId;
-import org.mojave.core.wallet.domain.converter.WalletOperationIdConverter;
+import org.mojave.core.wallet.domain.component.WalletOperationIdConverter;
 import org.mojave.scheme.rule.converter.identifier.wallet.CashHistoryIdJavaType;
 import org.mojave.scheme.rule.converter.identifier.wallet.WalletIdJavaType;
+import org.mojave.scheme.rule.constant.CurrencyDecimal;
 import org.mojave.scheme.rule.enums.wallet.CashAction;
 import org.mojave.scheme.rule.identifier.wallet.CashHistoryId;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
@@ -57,13 +58,13 @@ public class CashHistory extends JpaEntity<CashHistoryId> {
     @Column(name = "action", length = 32, nullable = false, updatable = false)
     protected CashAction action;
 
-    @Column(name = "amount", precision = 34, scale = 4, nullable = false, updatable = false)
+    @Column(name = "amount", precision = CurrencyDecimal.PRECISION, scale = CurrencyDecimal.SCALE, nullable = false, updatable = false)
     protected BigDecimal amount;
 
-    @Column(name = "previous_balance", precision = 34, scale = 4, nullable = false, updatable = false)
+    @Column(name = "previous_balance", precision = CurrencyDecimal.PRECISION, scale = CurrencyDecimal.SCALE, nullable = false, updatable = false)
     protected BigDecimal previousBalance;
 
-    @Column(name = "current_balance", precision = 34, scale = 4, nullable = false, updatable = false)
+    @Column(name = "current_balance", precision = CurrencyDecimal.PRECISION, scale = CurrencyDecimal.SCALE, nullable = false, updatable = false)
     protected BigDecimal currentBalance;
 
     @Convert(converter = JpaInstantConverter.class)

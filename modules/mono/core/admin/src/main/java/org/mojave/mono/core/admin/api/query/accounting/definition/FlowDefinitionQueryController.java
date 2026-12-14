@@ -2,7 +2,7 @@ package org.mojave.mono.core.admin.api.query.accounting.definition;
 
 import org.mojave.core.accounting.contract.data.FlowDefinitionData;
 import org.mojave.core.accounting.contract.query.FlowDefinitionQuery;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.mojave.scheme.rule.identifier.accounting.FlowDefinitionId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

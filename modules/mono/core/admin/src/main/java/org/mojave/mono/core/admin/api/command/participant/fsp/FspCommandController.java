@@ -16,7 +16,7 @@ import org.mojave.core.participant.contract.command.fsp.JoinFspGroupCommand;
 import org.mojave.core.participant.contract.command.fsp.LeaveFspGroupCommand;
 import org.mojave.core.participant.contract.command.fsp.RemoveFspGroupCommand;
 import org.mojave.core.participant.contract.command.fsp.TerminateFspCommand;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

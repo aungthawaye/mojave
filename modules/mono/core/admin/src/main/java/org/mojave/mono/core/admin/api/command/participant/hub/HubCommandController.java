@@ -5,7 +5,7 @@ import org.mojave.core.participant.contract.command.hub.AddHubCurrencyCommand;
 import org.mojave.core.participant.contract.command.hub.ChangeHubNameCommand;
 import org.mojave.core.participant.contract.command.hub.CreateHubCommand;
 import org.mojave.core.participant.contract.command.hub.DeactivateHubCurrencyCommand;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

@@ -2,9 +2,9 @@ DELIMITER $$
 
 CREATE PROCEDURE `sp_create_wallet`(
                                    IN `p_wallet_id`  BIGINT,
-                                   IN `p_user_data1` TEXT,
-                                   IN `p_user_data2` TEXT,
-                                   IN `p_user_data3` TEXT)
+                                   IN `p_user_data_1` TEXT,
+                                   IN `p_user_data_2` TEXT,
+                                   IN `p_user_data_3` TEXT)
 BEGIN
     DECLARE `v_created_at` BIGINT;
     DECLARE `v_error_message` VARCHAR(128);
@@ -16,7 +16,7 @@ BEGIN
 
     START TRANSACTION;
 
-    IF EXISTS (SELECT 1 FROM `mwe_wallet` WHERE `walletId` = `p_wallet_id`) THEN
+    IF EXISTS (SELECT 1 FROM `mwe_wallet` WHERE `wallet_id` = `p_wallet_id`) THEN
         SET `v_error_message` = CONCAT(
             'Wallet Id ', `p_wallet_id`, ' is already taken in Engine.'
         );
@@ -28,26 +28,28 @@ BEGIN
 
     SET `v_created_at` = UNIX_TIMESTAMP();
 
-    INSERT INTO `mwe_wallet` (`walletId`,
+    INSERT INTO `mwe_wallet` (`wallet_id`,
                               `cash`,
-                              `capacity`,
+                              `liquidity`,
                               `reserved`,
                               `position`,
-                              `userData1`,
-                              `userData2`,
-                              `userData3`,
-                              `createdAt`,
-                              `updatedAt`)
+                              `user_data_1`,
+                              `user_data_2`,
+                              `user_data_3`,
+                              `created_at`,
+                              `updated_at`)
     VALUES (`p_wallet_id`,
             0,
             0,
             0,
             0,
-            `p_user_data1`,
-            `p_user_data2`,
-            `p_user_data3`,
+            `p_user_data_1`,
+            `p_user_data_2`,
+            `p_user_data_3`,
             `v_created_at`,
             `v_created_at`);
+
+    CALL `sp_record_wallet_history`(`p_wallet_id`, NULL);
 
     COMMIT;
 END $$

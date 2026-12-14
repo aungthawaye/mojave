@@ -7,19 +7,27 @@ import org.mojave.component.flyway.FlywayMigration;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
 import org.mojave.core.wallet.engine.mysql.operation.AccountOperationsHandler;
 import org.mojave.core.wallet.engine.mysql.operation.LiquidityOperationsHandler;
+import org.mojave.core.wallet.engine.mysql.operation.PositionOperationsHandler;
+import org.mojave.core.wallet.engine.mysql.operation.SettlementOperationsHandler;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.Objects;
 
-public class MySqlWalletOperationEngine implements WalletOperationEngine {
+public class MySqlWalletOperationEngine implements WalletOperationEngine, AutoCloseable {
 
     private static final String FLYWAY_WALLET_ENGINE_HISTORY = "flyway_mysql_wallet_engine_history";
 
     private static final String[] FLYWAY_LOCATIONS = {"classpath:migration/wallet-engine/mysql"};
 
+    private final HikariDataSource dataSource;
+
     private final AccountOperationsHandler accountOperations;
 
     private final LiquidityOperationsHandler liquidityOperations;
+
+    private final PositionOperationsHandler positionOperations;
+
+    private final SettlementOperationsHandler settlementOperations;
 
     public MySqlWalletOperationEngine(final WalletDbSettings settings) {
 
@@ -31,16 +39,19 @@ public class MySqlWalletOperationEngine implements WalletOperationEngine {
 
         flyway.migrate();
 
-        final var jdbcTemplate = new JdbcTemplate(new HikariDataSource(buildConfig(
+        this.dataSource = new HikariDataSource(buildConfig(
             settings.pool().name(), settings.connection().url(), settings.connection().username(),
             settings.connection().password(), settings.connection().connectionTimeout(),
             settings.connection().validationTimeout(), settings.connection().maxLifetime(),
             settings.connection().idleTimeout(), settings.connection().keepaliveTime(),
-            settings.connection().autoCommit(), settings.pool().minPool(),
-            settings.pool().maxPool())));
+            settings.pool().minPool(), settings.pool().maxPool()));
+
+        final var jdbcTemplate = new JdbcTemplate(this.dataSource);
 
         this.accountOperations = new AccountOperationsHandler(jdbcTemplate);
         this.liquidityOperations = new LiquidityOperationsHandler(jdbcTemplate);
+        this.positionOperations = new PositionOperationsHandler(jdbcTemplate);
+        this.settlementOperations = new SettlementOperationsHandler(jdbcTemplate, this.positionOperations);
     }
 
     @Override
@@ -50,16 +61,34 @@ public class MySqlWalletOperationEngine implements WalletOperationEngine {
     }
 
     @Override
+    public PositionOperations position() {
+
+        return this.positionOperations;
+    }
+
+    @Override
+    public SettlementOperations settlement() {
+
+        return this.settlementOperations;
+    }
+
+    @Override
     public LiquidityOperations liquidity() {
 
         return this.liquidityOperations;
+    }
+
+    @Override
+    public void close() {
+
+        this.dataSource.close();
     }
 
     private static HikariConfig buildConfig(final String poolName, final String jdbcUrl,
                                      final String username, final String password,
                                      final long connectionTimeout, final long validationTimeout,
                                      final long maxLifetime, final long idleTimeout,
-                                     final long keepaliveTime, final boolean autoCommit,
+                                     final long keepaliveTime,
                                      final int minPool, final int maxPool) {
 
         final var config = new HikariConfig();
@@ -88,7 +117,7 @@ public class MySqlWalletOperationEngine implements WalletOperationEngine {
 
         config.setConnectionTimeout(connectionTimeout);
         config.setValidationTimeout(validationTimeout);
-        config.setAutoCommit(autoCommit);
+        config.setAutoCommit(false);
 
         config.setKeepaliveTime(keepaliveTime);
         config.setIdleTimeout(idleTimeout);
@@ -107,8 +136,7 @@ public class MySqlWalletOperationEngine implements WalletOperationEngine {
                                  long validationTimeout,
                                  long maxLifetime,
                                  long idleTimeout,
-                                 long keepaliveTime,
-                                 boolean autoCommit) { }
+                                 long keepaliveTime) { }
 
         public record Pool(String name, int minPool, int maxPool) { }
 

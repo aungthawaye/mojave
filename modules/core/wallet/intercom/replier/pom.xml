@@ -27,5 +27,15 @@
             <groupId>org.mojave.core.wallet.engine</groupId>
             <artifactId>mojave-core-wallet-engine-mysql</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.mojave.core.wallet.intercom</groupId>
+            <artifactId>mojave-core-wallet-intercom-requestor</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mojave.core.wallet.engine</groupId>
+            <artifactId>mojave-core-wallet-engine-tigerbeetle</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

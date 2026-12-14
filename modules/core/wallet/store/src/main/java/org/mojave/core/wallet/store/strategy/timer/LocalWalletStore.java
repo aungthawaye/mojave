@@ -23,7 +23,7 @@ package org.mojave.core.wallet.store.strategy.timer;
 import jakarta.annotation.PostConstruct;
 import org.mojave.core.wallet.contract.constant.WalletDefaultTag;
 import org.mojave.core.wallet.contract.data.WalletData;
-import org.mojave.core.wallet.contract.query.WalletQuery;
+import org.mojave.core.wallet.contract.query.account.WalletQuery;
 import org.mojave.core.wallet.store.WalletStore;
 import org.mojave.scheme.rule.enums.Currency;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;

@@ -22,7 +22,7 @@ package org.mojave.scheme.rule.identifier.wallet;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import org.jspecify.annotations.NonNull;
-import org.mojave.component.misc.ddd.LongId;
+import org.mojave.component.misc.ddd.EntityId;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -32,13 +32,28 @@ import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.exc.InvalidFormatException;
 
-@JsonDeserialize(using = WalletUpdateId.Deserializer.class)
-public class WalletUpdateId extends LongId {
+import java.math.BigInteger;
 
-    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+@JsonDeserialize(using = WalletUpdateId.Deserializer.class)
+public class WalletUpdateId extends EntityId<BigInteger> {
+
+    private final BigInteger id;
+
     public WalletUpdateId(final long id) {
 
-        super(id);
+        this(BigInteger.valueOf(id));
+    }
+
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+    public WalletUpdateId(final BigInteger id) {
+
+        this.id = id;
+    }
+
+    @Override
+    public final BigInteger getId() {
+
+        return this.id;
     }
 
     public static class Deserializer extends ValueDeserializer<WalletUpdateId> {
@@ -55,7 +70,7 @@ public class WalletUpdateId extends LongId {
             }
 
             try {
-                return new WalletUpdateId(Long.parseLong(text));
+                return new WalletUpdateId(new BigInteger(text));
             } catch (final NumberFormatException e) {
                 throw InvalidFormatException.from(
                     p, "'" + field + "' has invalid format. Must be number.", e);
@@ -70,7 +85,7 @@ public class WalletUpdateId extends LongId {
         @Override
         public WalletUpdateId convert(final @NonNull String source) {
 
-            return new WalletUpdateId(Long.parseLong(source));
+            return new WalletUpdateId(new BigInteger(source));
         }
 
     }

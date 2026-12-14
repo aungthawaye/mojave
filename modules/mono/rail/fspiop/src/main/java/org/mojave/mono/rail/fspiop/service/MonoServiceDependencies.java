@@ -26,7 +26,7 @@ import org.mojave.core.participant.contract.query.OracleQuery;
 import org.mojave.core.participant.contract.query.SspQuery;
 import org.mojave.core.participant.store.ParticipantStore;
 import org.mojave.core.participant.store.strategy.timer.LocalParticipantStore;
-import org.mojave.core.wallet.contract.query.WalletQuery;
+import org.mojave.core.wallet.contract.query.account.WalletQuery;
 import org.mojave.core.wallet.store.WalletStore;
 import org.mojave.core.wallet.store.strategy.timer.LocalWalletStore;
 import org.mojave.rail.fspiop.component.participant.ParticipantContext;

@@ -14,7 +14,7 @@ public class InsufficientCashException extends UncheckedDomainException {
     public static final String CODE = "INSUFFICIENT_CASH";
 
     private static final String TEMPLATE =
-        "Insufficient cash for withdrawal : walletId ({0}).";
+        "Insufficient cash : walletId ({0}).";
 
     private final WalletId walletId;
 

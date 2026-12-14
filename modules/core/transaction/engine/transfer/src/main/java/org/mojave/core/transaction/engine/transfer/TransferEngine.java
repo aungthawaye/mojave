@@ -1,7 +1,7 @@
 package org.mojave.core.transaction.engine.transfer;
 
-import org.mojave.core.wallet.contract.command.ReserveTransferCommand;
-import org.mojave.core.wallet.contract.command.CommitTransferCommand;
+import org.mojave.core.wallet.contract.command.transfer.ReserveTransferCommand;
+import org.mojave.core.wallet.contract.command.transfer.CommitTransferCommand;
 import org.mojave.core.wallet.contract.command.ReleaseTransferCommand;
 import org.mojave.core.wallet.contract.identifier.CommandId;
 import org.mojave.core.wallet.contract.identifier.ReservationId;

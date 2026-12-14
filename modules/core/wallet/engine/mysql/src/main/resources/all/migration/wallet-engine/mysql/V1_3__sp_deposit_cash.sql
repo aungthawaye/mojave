@@ -3,10 +3,7 @@ DELIMITER $$
 CREATE PROCEDURE `sp_deposit_cash`(
     IN `p_wallet_operation_id` DECIMAL(65, 0),
     IN `p_wallet_id` BIGINT,
-    IN `p_amount` DECIMAL(34, 4),
-    IN `p_user_data1` TEXT,
-    IN `p_user_data2` TEXT,
-    IN `p_user_data3` TEXT
+    IN `p_amount` DECIMAL(34, 4)
 )
 BEGIN
     DECLARE `v_previous_balance` DECIMAL(34, 4);
@@ -28,7 +25,7 @@ BEGIN
     SELECT `cash`
     INTO `v_previous_balance`
     FROM `mwe_wallet`
-    WHERE `walletId` = `p_wallet_id`
+    WHERE `wallet_id` = `p_wallet_id`
     FOR UPDATE;
 
     IF NOT `v_wallet_found` THEN
@@ -53,15 +50,17 @@ BEGIN
 
     UPDATE `mwe_wallet`
     SET `cash` = `v_current_balance`,
-        `updatedAt` = `v_action_at`
-    WHERE `walletId` = `p_wallet_id`;
+        `updated_at` = `v_action_at`
+    WHERE `wallet_id` = `p_wallet_id`;
+
+    CALL `sp_record_wallet_history`(`p_wallet_id`, NULL);
 
     COMMIT;
 
-    SELECT `p_wallet_operation_id` AS `walletOperationId`,
-           `v_previous_balance` AS `previousBalance`,
-           `v_current_balance` AS `currentBalance`,
-           `v_action_at` AS `actionAt`;
+    SELECT `p_wallet_operation_id` AS `wallet_operation_id`,
+           `v_previous_balance` AS `previous_balance`,
+           `v_current_balance` AS `current_balance`,
+           `v_action_at` AS `action_at`;
 END $$
 
 DELIMITER ;

@@ -4,7 +4,7 @@ import org.mojave.core.accounting.contract.command.chart.ChangeCoaEntryPropertie
 import org.mojave.core.accounting.contract.command.chart.ChangeCoaNameCommand;
 import org.mojave.core.accounting.contract.command.chart.CreateCoaCommand;
 import org.mojave.core.accounting.contract.command.chart.CreateCoaEntryCommand;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

@@ -2,7 +2,7 @@ package org.mojave.mono.core.admin.api.query.participant.fsp;
 
 import org.mojave.core.participant.contract.data.FspData;
 import org.mojave.core.participant.contract.query.FspQuery;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.mojave.scheme.rule.identifier.participant.FspId;
 import org.mojave.scheme.rule.type.participant.FspCode;
 import org.slf4j.Logger;

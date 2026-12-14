@@ -1,5 +1,9 @@
 # Wallet operation engine and accounting
 
+For the current wallet implementation see the [wallet engine guide](docs/README.md) and the [shared position and cutoff API](../tigerbeetle/docs/implementation.md#phase-7-position-and-cutoff-api).
+
+## Previous engine design
+
 TigerBeetleWalletOperationEngine implements WalletOperationEngine and exposes account(), fund()
 and position(). Construct it with WalletDbSettings containing the cluster ID and replica
 addresses. It creates and owns one Client shared by all operation implementations. The engine constructs TigerBeetleAccountOperations, TigerBeetleFundOperations and

@@ -23,6 +23,7 @@ package org.mojave.core.wallet.contract.exception;
 import lombok.Getter;
 import org.mojave.component.misc.exception.ErrorTemplate;
 import org.mojave.component.misc.exception.UncheckedDomainException;
+import org.mojave.scheme.rule.constant.CurrencyDecimal;
 
 import java.util.Map;
 
@@ -31,7 +32,9 @@ public class AmountPrecisionExceededException extends UncheckedDomainException {
 
     public static final String CODE = "AMOUNT_PRECISION_EXCEEDED";
 
-    private static final String TEMPLATE = "Amount exceeds the supported precision of decimal(34, 4).";
+    private static final String TEMPLATE =
+        "Amount exceeds the supported precision of decimal(" + CurrencyDecimal.PRECISION +
+            ", " + CurrencyDecimal.SCALE + ").";
 
     public AmountPrecisionExceededException() {
 

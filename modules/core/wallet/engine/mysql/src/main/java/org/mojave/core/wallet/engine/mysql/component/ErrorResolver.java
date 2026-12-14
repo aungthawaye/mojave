@@ -38,6 +38,14 @@ public final class ErrorResolver {
 
         public static final int CASH_BALANCE_LIMIT_EXCEEDED = 30006;
 
+        public static final int INSUFFICIENT_CASH = 30007;
+
+        public static final int INSUFFICIENT_LIQUIDITY = 30008;
+
+        public static final int INVALID_RESERVATION = 30009;
+
+        public static final int SETTLEMENT_CONFLICT = 30010;
+
         private Codes() {
         }
 

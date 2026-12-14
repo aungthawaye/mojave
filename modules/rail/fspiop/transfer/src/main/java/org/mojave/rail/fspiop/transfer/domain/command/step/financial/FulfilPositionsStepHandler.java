@@ -21,7 +21,7 @@
 package org.mojave.rail.fspiop.transfer.domain.command.step.financial;
 
 import org.mojave.component.misc.logger.ObjectLogger;
-import org.mojave.core.wallet.contract.command.CommitTransferCommand;
+import org.mojave.core.wallet.contract.command.transfer.CommitTransferCommand;
 import org.mojave.core.wallet.intercom.producer.command.v2.CommitTransferProducer;
 import org.mojave.rail.fspiop.component.error.FspiopErrors;
 import org.mojave.rail.fspiop.component.exception.FspiopException;

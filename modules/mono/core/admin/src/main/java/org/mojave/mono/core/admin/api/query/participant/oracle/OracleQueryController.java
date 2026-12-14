@@ -2,7 +2,7 @@ package org.mojave.mono.core.admin.api.query.participant.oracle;
 
 import org.mojave.core.participant.contract.data.OracleData;
 import org.mojave.core.participant.contract.query.OracleQuery;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.mojave.scheme.rule.enums.participant.PartyIdType;
 import org.mojave.scheme.rule.identifier.participant.OracleId;
 import org.slf4j.Logger;

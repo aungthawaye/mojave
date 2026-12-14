@@ -1,5 +1,9 @@
 # MySQL wallet engines
 
+For the current wallet implementation see the [MySQL history and cutoff guide](history.md) and the [shared position and cutoff API](../tigerbeetle/docs/implementation.md#phase-7-position-and-cutoff-api).
+
+## Previous engine design
+
 MySqlWalletOperationEngine implements the paired wallet operation model. The old single-wallet
 engine, command adapters and Java tasks have been removed. Historical `mwe_*` migration files are
 retained as database history only; the current engine does not load their migration location.

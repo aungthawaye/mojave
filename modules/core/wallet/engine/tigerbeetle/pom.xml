@@ -24,5 +24,10 @@
             <groupId>org.mojave.core.wallet</groupId>
             <artifactId>mojave-core-wallet-contract</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.mojave.core.wallet.engine</groupId>
+            <artifactId>mojave-core-wallet-engine-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

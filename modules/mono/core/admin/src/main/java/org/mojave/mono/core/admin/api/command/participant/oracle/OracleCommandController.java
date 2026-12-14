@@ -6,7 +6,7 @@ import org.mojave.core.participant.contract.command.oracle.ChangeOracleTypeComma
 import org.mojave.core.participant.contract.command.oracle.CreateOracleCommand;
 import org.mojave.core.participant.contract.command.oracle.DeactivateOracleCommand;
 import org.mojave.core.participant.contract.command.oracle.TerminateOracleCommand;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

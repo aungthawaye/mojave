@@ -9,7 +9,7 @@ import org.mojave.core.participant.contract.command.ssp.CreateSspCommand;
 import org.mojave.core.participant.contract.command.ssp.DeactivateSspCommand;
 import org.mojave.core.participant.contract.command.ssp.DeactivateSspCurrencyCommand;
 import org.mojave.core.participant.contract.command.ssp.TerminateSspCommand;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

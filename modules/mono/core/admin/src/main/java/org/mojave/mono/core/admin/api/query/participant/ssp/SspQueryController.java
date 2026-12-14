@@ -2,7 +2,7 @@ package org.mojave.mono.core.admin.api.query.participant.ssp;
 
 import org.mojave.core.participant.contract.data.SspData;
 import org.mojave.core.participant.contract.query.SspQuery;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.mojave.scheme.rule.identifier.participant.SspId;
 import org.mojave.scheme.rule.type.participant.SspCode;
 import org.slf4j.Logger;

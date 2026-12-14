@@ -3,7 +3,7 @@ package org.mojave.mono.core.admin.api.query.accounting.account;
 import org.mojave.component.misc.query.PagedResult;
 import org.mojave.core.accounting.contract.data.AccountData;
 import org.mojave.core.accounting.contract.query.AccountQuery;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.mojave.scheme.rule.identifier.accounting.AccountId;
 import org.mojave.scheme.rule.identifier.accounting.AccountOwnerId;
 import org.mojave.scheme.rule.type.accounting.AccountCode;

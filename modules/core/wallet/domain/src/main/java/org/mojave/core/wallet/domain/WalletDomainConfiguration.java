@@ -29,9 +29,11 @@ import org.mojave.core.wallet.domain.repository.WalletRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Import;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.util.Objects;
 
+@EnableScheduling
 @ComponentScan(basePackages = {"org.mojave.core.wallet.domain"})
 @Import(
     value = {

@@ -23,10 +23,13 @@ package org.mojave.scheme.rule.converter.identifier.wallet;
 import org.hibernate.type.descriptor.WrapperOptions;
 import org.hibernate.type.descriptor.java.AbstractClassJavaType;
 import org.hibernate.type.descriptor.java.ImmutableMutabilityPlan;
-import org.hibernate.type.descriptor.jdbc.BigIntJdbcType;
+import org.hibernate.type.descriptor.jdbc.DecimalJdbcType;
 import org.hibernate.type.descriptor.jdbc.JdbcType;
 import org.hibernate.type.descriptor.jdbc.JdbcTypeIndicators;
 import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+
+import java.math.BigDecimal;
+import java.math.BigInteger;
 
 public class WalletUpdateIdJavaType extends AbstractClassJavaType<WalletUpdateId> {
 
@@ -40,13 +43,13 @@ public class WalletUpdateIdJavaType extends AbstractClassJavaType<WalletUpdateId
     @Override
     public WalletUpdateId fromString(final CharSequence string) {
 
-        return (string == null) ? null : new WalletUpdateId(Long.parseLong(string.toString()));
+        return (string == null) ? null : new WalletUpdateId(new BigInteger(string.toString()));
     }
 
     @Override
     public JdbcType getRecommendedJdbcType(final JdbcTypeIndicators context) {
 
-        return BigIntJdbcType.INSTANCE;
+        return DecimalJdbcType.INSTANCE;
     }
 
     @Override
@@ -65,11 +68,15 @@ public class WalletUpdateIdJavaType extends AbstractClassJavaType<WalletUpdateId
 
         final var primitive = value.getId();
 
-        if (type.isAssignableFrom(Long.class)) {
-            return (X) primitive;
+        if (type == Long.class) {
+            return (X) Long.valueOf(primitive.longValueExact());
         }
 
-        if (type.isAssignableFrom(Number.class)) {
+        if (type == BigDecimal.class) {
+            return (X) new BigDecimal(primitive);
+        }
+
+        if (type.isAssignableFrom(BigInteger.class)) {
             return (X) primitive;
         }
 
@@ -82,7 +89,7 @@ public class WalletUpdateIdJavaType extends AbstractClassJavaType<WalletUpdateId
         return switch (value) {
             case null -> null;
             case WalletUpdateId walletUpdateId -> walletUpdateId;
-            case Number n -> new WalletUpdateId(n.longValue());
+            case Number n -> new WalletUpdateId(new BigDecimal(n.toString()).toBigIntegerExact());
             default ->
                 throw new IllegalArgumentException("Unsupported wrap from " + value.getClass());
         };

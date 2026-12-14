@@ -1,8 +1,8 @@
 package org.mojave.mono.core.admin.api.query.wallet;
 
 import org.mojave.core.wallet.contract.data.WalletData;
-import org.mojave.core.wallet.contract.query.WalletQuery;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.core.wallet.contract.query.account.WalletQuery;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.mojave.scheme.rule.enums.Currency;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 import org.mojave.scheme.rule.identifier.wallet.WalletOwnerId;

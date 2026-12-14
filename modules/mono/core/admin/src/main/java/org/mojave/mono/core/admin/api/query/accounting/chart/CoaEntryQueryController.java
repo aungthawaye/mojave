@@ -2,7 +2,7 @@ package org.mojave.mono.core.admin.api.query.accounting.chart;
 
 import org.mojave.core.accounting.contract.data.CoaEntryData;
 import org.mojave.core.accounting.contract.query.CoaEntryQuery;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.mojave.scheme.rule.identifier.accounting.CoaEntryId;
 import org.mojave.scheme.rule.identifier.accounting.CoaId;
 import org.slf4j.Logger;

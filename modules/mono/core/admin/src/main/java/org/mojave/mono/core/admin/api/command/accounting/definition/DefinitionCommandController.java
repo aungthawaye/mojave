@@ -8,7 +8,7 @@ import org.mojave.core.accounting.contract.command.definition.CreateFlowDefiniti
 import org.mojave.core.accounting.contract.command.definition.DeactivateFlowDefinitionCommand;
 import org.mojave.core.accounting.contract.command.definition.RemoveFlowDefinitionLineCommand;
 import org.mojave.core.accounting.contract.command.definition.TerminateFlowDefinitionCommand;
-import org.mojave.mono.core.admin.api.BaseApiController;
+import org.mojave.component.web.spring.mvc.BaseApiController;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
