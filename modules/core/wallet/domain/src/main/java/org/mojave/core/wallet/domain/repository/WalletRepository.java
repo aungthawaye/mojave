@@ -12,11 +12,15 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface WalletRepository
     extends JpaRepository<Wallet, WalletId>, JpaSpecificationExecutor<Wallet> {
+
+    @Query("SELECT w FROM Wallet w WHERE w.id = :source OR w.id = :destination")
+    List<Wallet> findTransferWallets(WalletId source, WalletId destination);
 
     @Query("SELECT w FROM Wallet w WHERE w.id = :walletId")
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -1,13 +1,13 @@
 package org.mojave.core.wallet.contract.engine;
 
+import org.mojave.core.wallet.contract.command.position.CutoffId;
+import java.util.List;
 import org.mojave.scheme.rule.enums.Currency;
-import org.mojave.scheme.rule.identifier.settlement.SettlementWindowId;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Instant;
-import java.util.Collection;
 
 /**
  * Wallet-to-wallet operations supporting immediate and two-phase transfers.
@@ -27,9 +27,40 @@ public interface WalletOperationEngine {
 
     PositionOperations position();
 
-    SettlementOperations settlement();
+    record CutoffPositionReceipt(WalletId walletId, BigDecimal openingPosition, BigDecimal closingPosition,
+                                 BigDecimal payable, BigDecimal receivable) {
+
+        public CutoffPositionReceipt {
+
+            if (payable.signum() < 0 || receivable.signum() < 0 ||
+                (payable.signum() != 0 && receivable.signum() != 0) ||
+                closingPosition.subtract(openingPosition).compareTo(receivable.subtract(payable)) != 0) {
+                throw new IllegalStateException("Invalid cutoff amounts for wallet " + walletId);
+            }
+        }
+    }
+
+    record CutoffReceipt(CutoffId cutoffId, CutoffId previousCutoffId, long engineTimestamp, Instant cutoffAt,
+                         BigDecimal totalPayable, BigDecimal totalReceivable, List<CutoffPositionReceipt> positions) {
+
+        public CutoffReceipt {
+
+            positions = List.copyOf(positions);
+
+            if (totalPayable.compareTo(totalReceivable) != 0 ||
+                totalPayable.compareTo(positions.stream().map(CutoffPositionReceipt::payable)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)) != 0 ||
+                totalReceivable.compareTo(positions.stream().map(CutoffPositionReceipt::receivable)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)) != 0) {
+                throw new IllegalStateException("Unbalanced cutoff " + cutoffId);
+            }
+        }
+    }
 
     interface PositionOperations {
+
+        /** Close a window or replay its original receipt. The engine determines predecessor order. */
+        CutoffReceipt cutoff(CutoffId cutoffId);
 
         WalletBalance balance(WalletId walletId) throws WalletIdNotFoundException;
 
@@ -42,98 +73,9 @@ public interface WalletOperationEngine {
         }
     }
 
-    interface SettlementOperations {
-
-        SettlementCutoff cutoff(SettlementWindowId windowId);
-
-        SettlementCutoff lookupCutoff(SettlementWindowId windowId) throws SettlementCutoffNotFoundException;
-
-        SettlementPosition calculate(WalletId walletId, SettlementWindowId previousWindowId,
-                                     SettlementWindowId currentWindowId)
-            throws WalletIdNotFoundException, SettlementCutoffNotFoundException;
-
-        SettlementReceipt settlePayable(WalletId walletId, SettlementWindowId previousWindowId,
-                                        SettlementWindowId currentWindowId, BigDecimal amount)
-            throws WalletIdNotFoundException, SettlementCutoffNotFoundException, SettlementAmountMismatchException,
-                   SettlementDirectionMismatchException, SettlementConflictException;
-
-        SettlementReceipt settleReceivable(WalletId walletId, SettlementWindowId previousWindowId,
-                                           SettlementWindowId currentWindowId, BigDecimal amount)
-            throws WalletIdNotFoundException, SettlementCutoffNotFoundException, SettlementAmountMismatchException,
-                   SettlementDirectionMismatchException, SettlementConflictException;
-
-        SettlementReceipt lookupSettlement(WalletId walletId, SettlementWindowId currentWindowId)
-            throws SettlementNotFoundException, SettlementConflictException;
-
-        SettlementReconciliation reconcile(SettlementWindowId previousWindowId, SettlementWindowId currentWindowId,
-                                           Collection<WalletId> walletIds)
-            throws WalletIdNotFoundException, SettlementCutoffNotFoundException, SettlementConflictException;
-    }
-
-    enum SettlementDirection {
-        PAYABLE, RECEIVABLE
-    }
-
-    record SettlementReceipt(WalletOperationId walletOperationId, SettlementWindowId previousWindowId,
-                             SettlementWindowId currentWindowId, WalletId walletId, SettlementDirection direction,
-                             BigDecimal amount, BigDecimal previousSettledPosition, BigDecimal currentSettledPosition,
-                             long timestamp, Instant actionAt) { }
-
-    /** Reconciliation covers only the caller-supplied wallet population. */
-    record SettlementReconciliation(SettlementWindowId previousWindowId, SettlementWindowId currentWindowId,
-                                    BigDecimal totalPayable, BigDecimal totalReceivable,
-                                    BigDecimal settledPayable, BigDecimal settledReceivable,
-                                    int expectedPostingCount, int completedPostingCount) {
-
-        public BigDecimal hubSettlementMovement() {
-
-            return this.settledReceivable.subtract(this.settledPayable);
-        }
-
-        public boolean reconciled() {
-
-            return this.expectedPostingCount == this.completedPostingCount &&
-                this.totalPayable.compareTo(this.totalReceivable) == 0 &&
-                this.totalPayable.compareTo(this.settledPayable) == 0 &&
-                this.totalReceivable.compareTo(this.settledReceivable) == 0;
-        }
-    }
-
-    class SettlementAmountMismatchException extends Exception {
-
-        public SettlementAmountMismatchException(final BigDecimal expected, final BigDecimal actual) {
-
-            super("Expected settlement amount " + expected + " but received " + actual);
-        }
-    }
-
-    class SettlementDirectionMismatchException extends Exception {
-
-        public SettlementDirectionMismatchException(final SettlementDirection requested, final BigDecimal net) {
-
-            super("Cannot settle " + requested + " for net position " + net);
-        }
-    }
-
-    class SettlementConflictException extends Exception {
-
-        public SettlementConflictException(final String message) {
-
-            super(message);
-        }
-    }
-
-    class SettlementNotFoundException extends Exception {
-
-        public SettlementNotFoundException(final WalletId walletId, final SettlementWindowId windowId) {
-
-            super("No settlement for wallet " + walletId + " in window " + windowId);
-        }
-    }
-
     /** Timestamp is the requested engine boundary for a snapshot and zero for a live read. */
     record WalletBalance(WalletId walletId, BigDecimal cash, BigDecimal liquidity, BigDecimal reserved,
-                         BigDecimal position, BigDecimal settledPosition, long timestamp) {
+                         BigDecimal position, long timestamp) {
 
         public WalletBalance {
 
@@ -147,51 +89,6 @@ public interface WalletOperationEngine {
             return this.liquidity.subtract(this.reserved);
         }
 
-        public BigDecimal openPosition() {
-
-            return this.position.add(this.settledPosition);
-        }
-
-        public BigDecimal payable() {
-
-            return this.openPosition().negate().max(BigDecimal.ZERO.setScale(this.position.scale()));
-        }
-
-        public BigDecimal receivable() {
-
-            return this.openPosition().max(BigDecimal.ZERO.setScale(this.position.scale()));
-        }
-    }
-
-    /** Timestamp is an engine-local ordering key. Use actionAt for wall-clock reporting. */
-    record SettlementCutoff(SettlementWindowId settlementWindowId, WalletOperationId walletOperationId,
-                            long timestamp, Instant actionAt) { }
-
-    record SettlementPosition(WalletId walletId, SettlementWindowId settlementWindowId,
-                              BigDecimal openingPosition, BigDecimal closingPosition) {
-
-        public BigDecimal netPosition() {
-
-            return this.closingPosition.subtract(this.openingPosition);
-        }
-
-        public BigDecimal payable() {
-
-            return this.netPosition().negate().max(BigDecimal.ZERO.setScale(this.closingPosition.scale()));
-        }
-
-        public BigDecimal receivable() {
-
-            return this.netPosition().max(BigDecimal.ZERO.setScale(this.closingPosition.scale()));
-        }
-    }
-
-    class SettlementCutoffNotFoundException extends Exception {
-
-        public SettlementCutoffNotFoundException(final SettlementWindowId windowId) {
-
-            super("No wallet cutoff for settlement window " + windowId);
-        }
     }
 
     interface AccountOperations {
@@ -222,18 +119,49 @@ public interface WalletOperationEngine {
 
         CommittedTransfer lookupCommittedTransfer(WalletOperationId reservationId) throws InvalidReservationException;
 
-        void commit(final WalletOperationId reservationId) throws InvalidReservationException;
+        CommittedTransfer commit(final WalletOperationId reservationId) throws InvalidReservationException;
 
         WalletOperationId release(final WalletId walletId,
                                   final BigDecimal amount)
             throws WalletIdNotFoundException, InsufficientLiquidityException, CashBalanceLimitExceededException;
 
-        WalletOperationId reserve(final WalletId source, final WalletId destination,
-                                  final BigDecimal amount,
-                                  final String userData1, final String userData2,
-                                  final String userData3)
+        /** Use only confirmed reservation details from the wallet domain. */
+        default CommittedTransfer commitReserved(final ReservedTransfer reservation)
+            throws InvalidReservationException {
+
+            return this.commit(reservation.reservationId());
+        }
+
+        WalletOperationId newReservationId();
+
+        void reserve(final ReservedTransfer reservation, final String userData1,
+                     final String userData2, final String userData3)
             throws InsufficientLiquidityException, WalletIdNotFoundException;
 
+        default WalletOperationId reserve(final WalletId source, final WalletId destination,
+                                          final BigDecimal amount, final String userData1,
+                                          final String userData2, final String userData3)
+            throws InsufficientLiquidityException, WalletIdNotFoundException {
+
+            final var reservation = new ReservedTransfer(this.newReservationId(), source, destination, amount);
+
+            this.reserve(reservation, userData1, userData2, userData3);
+
+            return reservation.reservationId();
+        }
+    }
+
+    record ReservedTransfer(WalletOperationId reservationId, WalletId source, WalletId destination,
+                            BigDecimal amount) {
+
+        public ReservedTransfer {
+
+            if (source.equals(destination)) {
+                throw new IllegalArgumentException("Transfer wallets must be distinct.");
+            }
+
+            amount = WalletAmount.normalize(amount);
+        }
     }
 
     record WalletOperationId(BigInteger id) { }

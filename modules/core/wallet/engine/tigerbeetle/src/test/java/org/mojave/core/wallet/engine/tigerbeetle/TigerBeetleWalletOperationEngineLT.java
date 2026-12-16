@@ -151,7 +151,6 @@ public class TigerBeetleWalletOperationEngineLT {
             assertEquals(0, balance.cash().signum());
             assertEquals(0, balance.reserved().signum());
             assertEquals(0, change.compareTo(balance.position()));
-            assertEquals(0, balance.settledPosition().signum());
         }
     }
 

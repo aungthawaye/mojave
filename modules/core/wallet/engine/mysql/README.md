@@ -1,6 +1,6 @@
 # MySQL wallet engines
 
-For the current wallet implementation see the [MySQL history and cutoff guide](history.md) and the [shared position and cutoff API](../tigerbeetle/docs/implementation.md#phase-7-position-and-cutoff-api).
+For the current wallet implementation see the [MySQL history guide](history.md).
 
 ## Previous engine design
 
@@ -137,17 +137,17 @@ updates too. Commit and rollback recheck reservation status under the lock; only
 All writes acquire the currency clock lock first. Wallet pairs are then locked in ascending
 wallet-ID order. Different currencies can proceed independently; writes in the same currency
 are serialized for the full operation. This is an explicit first-version throughput tradeoff
-for simple, reliable historical cutoffs, not a claim of TigerBeetle-equivalent throughput.
+for simple, reliable historical snapshot boundarys, not a claim of TigerBeetle-equivalent throughput.
 
 Each event receives max(previous_timestamp + 1, database_epoch_microseconds * 1000). This is a
 logical engine timestamp in nanosecond units, not a measurement of the exact wall-clock commit
 instant. The watermark is published atomically with the event on commit. A writer waiting for
-the lock cannot later publish an event behind a cutoff already returned to a reader. Snowflake
+the lock cannot later publish an event behind a snapshot boundary already returned to a reader. Snowflake
 IDs are not used as snapshot timestamps. SQL writes outside this protocol invalidate guarantees.
 
 position().getAll(currency) captures that committed watermark. getAll(currency,T) checks T is
 not ahead of committed history, then queries immutable TRANSFER and COMMIT events through the
-inclusive cutoff. Each event adds amount to the source and subtracts it from the destination.
+inclusive snapshot boundary. Each event adds amount to the source and subtracts it from the destination.
 Zero-position wallets created by T and closed wallets remain included. Pending reservations,
 capacity adjustments and rollbacks do not affect posted position. The exact sum must be zero.
 Timestamp zero returns an empty snapshot. One SQL statement reads the paired deltas consistently;
@@ -180,7 +180,7 @@ The suite first applies the tables migration, then verifies the modular procedur
 It covers concurrent 200 outgoing one-unit transfers split between two recipients,
 100 returns from each, and the same scenario with reserve/commit. Final balances are 300/0/0,
 capacities 200/0/0 and positions 0/0/0. Additional cases cover limits, pending receipts, resolution
-races, historical cutoffs, a blocked writer, journal failure rollback, currency separation,
+races, historical snapshot boundarys, a blocked writer, journal failure rollback, currency separation,
 metadata, migration isolation and shutdown.
 
 ## Business exceptions

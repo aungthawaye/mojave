@@ -47,7 +47,8 @@ public class ReserveTransferCommandReplier {
 
     public ReserveTransferCommandReplier(final ReserveTransferCommand reserveTransferCommand,
                                          final Connection connection,
-                                         final ObjectMapper objectMapper) {
+                                         final ObjectMapper objectMapper,
+                                         final TransferCommandExecutor executor) {
 
         Objects.requireNonNull(reserveTransferCommand);
         Objects.requireNonNull(connection);
@@ -57,7 +58,8 @@ public class ReserveTransferCommandReplier {
         this.connection = connection;
         this.objectMapper = objectMapper;
 
-        this.connection.createDispatcher(this::handle).subscribe(ReserveTransferCommand.SUBJECT_NAME);
+        this.connection.createDispatcher(message -> executor.execute(() -> this.handle(message)))
+                       .subscribe(ReserveTransferCommand.SUBJECT_NAME);
     }
 
     private void handle(final Message message) {

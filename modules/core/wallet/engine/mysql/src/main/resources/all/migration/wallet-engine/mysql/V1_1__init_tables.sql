@@ -5,7 +5,6 @@ CREATE TABLE `mwe_wallet`
     `liquidity`              decimal(34, 4) NOT NULL DEFAULT 0,
     `reserved`               decimal(34, 4) NOT NULL DEFAULT 0,
     `position`               decimal(34, 4) NOT NULL DEFAULT 0,
-    `settled_position`       decimal(34, 4) NOT NULL DEFAULT 0,
     `user_data_1`            text                    DEFAULT NULL,
     `user_data_2`            text                    DEFAULT NULL,
     `user_data_3`            text                    DEFAULT NULL,
@@ -37,23 +36,11 @@ CREATE TABLE `mwe_transfer_reservation`
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci;
 
-CREATE TABLE `mwe_history_gate`
-(
-    `gate_id` tinyint NOT NULL,
-    PRIMARY KEY (`gate_id`)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_0900_ai_ci;
-
-INSERT INTO `mwe_history_gate` (`gate_id`) VALUES (1);
-
 CREATE TABLE `mwe_wallet_event`
 (
     `event_id`             bigint NOT NULL AUTO_INCREMENT,
-    `settlement_window_id` bigint DEFAULT NULL,
     `action_at_micros`     bigint NOT NULL,
-    PRIMARY KEY (`event_id`),
-    UNIQUE KEY `mwe_wallet_event_01_UK` (`settlement_window_id`)
+    PRIMARY KEY (`event_id`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci;
@@ -66,7 +53,6 @@ CREATE TABLE `mwe_wallet_history`
     `liquidity`        decimal(34, 4) NOT NULL,
     `reserved`         decimal(34, 4) NOT NULL,
     `position`         decimal(34, 4) NOT NULL,
-    `settled_position` decimal(34, 4) NOT NULL,
     PRIMARY KEY (`wallet_id`, `event_id`),
     KEY `mwe_wallet_event_mwe_wallet_history_FK_IDX` (`event_id`),
     CONSTRAINT `mwe_wallet_mwe_wallet_history_FK` FOREIGN KEY (`wallet_id`) REFERENCES `mwe_wallet` (`wallet_id`),
@@ -75,40 +61,44 @@ CREATE TABLE `mwe_wallet_history`
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_0900_ai_ci;
 
-CREATE TABLE `mwe_hub_settlement`
+CREATE TABLE `mwe_position_cutoff`
 (
-    `hub_settlement_id` tinyint        NOT NULL,
-    `debits_posted`     decimal(65, 4) NOT NULL DEFAULT 0,
-    `credits_posted`    decimal(65, 4) NOT NULL DEFAULT 0,
-    PRIMARY KEY (`hub_settlement_id`),
-    CHECK (`hub_settlement_id` = 1)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_0900_ai_ci;
+    `cutoff_id` bigint NOT NULL,
+    `previous_cutoff_id` bigint DEFAULT NULL,
+    `engine_timestamp` bigint NOT NULL,
+    `total_payable` decimal(34, 4) NOT NULL DEFAULT 0,
+    `total_receivable` decimal(34, 4) NOT NULL DEFAULT 0,
+    `wallet_count` int NOT NULL DEFAULT 0,
+    `created_at` bigint NOT NULL,
+    PRIMARY KEY (`cutoff_id`),
+    UNIQUE KEY `mwe_position_cutoff_01_UK` (`previous_cutoff_id`),
+    CONSTRAINT `mwe_position_cutoff_mwe_position_cutoff_FK` FOREIGN KEY (`previous_cutoff_id`)
+        REFERENCES `mwe_position_cutoff` (`cutoff_id`),
+    CHECK (`total_payable` = `total_receivable`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
-INSERT INTO `mwe_hub_settlement` (`hub_settlement_id`) VALUES (1);
-
-CREATE TABLE `mwe_settlement_posting`
+CREATE TABLE `mwe_position_cutoff_detail`
 (
-    `settlement_posting_id`     decimal(65, 0) NOT NULL,
-    `previous_window_id`        bigint         NOT NULL,
-    `current_window_id`         bigint         NOT NULL,
-    `wallet_id`                 bigint         NOT NULL,
-    `direction`                 varchar(16)    NOT NULL,
-    `amount`                    decimal(34, 4) NOT NULL,
-    `previous_settled_position` decimal(34, 4) NOT NULL,
-    `current_settled_position`  decimal(34, 4) NOT NULL,
-    `event_id`                  bigint         NOT NULL,
-    `action_at_micros`          bigint         NOT NULL,
-    PRIMARY KEY (`settlement_posting_id`),
-    UNIQUE KEY `mwe_settlement_posting_01_UK` (`current_window_id`, `wallet_id`),
-    UNIQUE KEY `mwe_settlement_posting_02_UK` (`event_id`),
-    KEY `mwe_wallet_mwe_settlement_posting_FK_IDX` (`wallet_id`, `event_id`),
-    CONSTRAINT `mwe_wallet_mwe_settlement_posting_FK` FOREIGN KEY (`wallet_id`) REFERENCES `mwe_wallet` (`wallet_id`),
-    CONSTRAINT `mwe_wallet_event_mwe_settlement_posting_FK` FOREIGN KEY (`event_id`) REFERENCES `mwe_wallet_event` (`event_id`),
-    CHECK (`amount` > 0 AND `previous_window_id` <> `current_window_id`),
-    CHECK ((`direction` = 'PAYABLE' AND `current_settled_position` = `previous_settled_position` + `amount`)
-        OR (`direction` = 'RECEIVABLE' AND `current_settled_position` = `previous_settled_position` - `amount`))
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_0900_ai_ci;
+    `cutoff_id` bigint NOT NULL,
+    `wallet_id` bigint NOT NULL,
+    `opening_position` decimal(34, 4) NOT NULL,
+    `closing_position` decimal(34, 4) NOT NULL,
+    `payable` decimal(34, 4) GENERATED ALWAYS AS (GREATEST(`opening_position` - `closing_position`, 0)) STORED,
+    `receivable` decimal(34, 4) GENERATED ALWAYS AS (GREATEST(`closing_position` - `opening_position`, 0)) STORED,
+    PRIMARY KEY (`cutoff_id`, `wallet_id`),
+    CONSTRAINT `mwe_position_cutoff_mwe_position_cutoff_detail_FK`
+        FOREIGN KEY (`cutoff_id`) REFERENCES `mwe_position_cutoff` (`cutoff_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+CREATE TABLE `mwe_position_cutoff_cursor`
+(
+    `id` tinyint NOT NULL,
+    `last_cutoff_id` bigint DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `mwe_position_cutoff_mwe_position_cutoff_cursor_FK_IDX` (`last_cutoff_id`),
+    CONSTRAINT `mwe_position_cutoff_mwe_position_cutoff_cursor_FK` FOREIGN KEY (`last_cutoff_id`)
+        REFERENCES `mwe_position_cutoff` (`cutoff_id`),
+    CHECK (`id` = 1)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+
+INSERT INTO `mwe_position_cutoff_cursor` (`id`) VALUES (1);

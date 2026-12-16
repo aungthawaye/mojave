@@ -8,10 +8,14 @@ import org.mojave.core.wallet.contract.command.transfer.CommitTransferCommand;
 import org.mojave.core.wallet.contract.command.account.CreateWalletCommand;
 import org.mojave.core.wallet.contract.command.cash.DepositCashCommand;
 import org.mojave.core.wallet.contract.command.transfer.ReserveTransferCommand;
+import org.mojave.core.wallet.contract.query.position.PositionHistoryQuery;
+import org.mojave.core.wallet.contract.query.position.WalletBalanceQuery;
+import org.mojave.core.wallet.intercom.requestor.assertion.WalletAssertions.Transfers;
 import org.mojave.core.wallet.intercom.requestor.WalletIntercomRequestorTestConfiguration;
 import org.mojave.scheme.rule.enums.Currency;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 import org.mojave.scheme.rule.identifier.wallet.WalletOwnerId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,15 +23,15 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mojave.core.wallet.intercom.requestor.assertion.WalletAssertions.assertBalance;
+import static org.mojave.core.wallet.intercom.requestor.assertion.WalletAssertions.assertHistory;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(SpringExtension.class)
@@ -62,56 +66,16 @@ public class WalletCommandsRequestorLT {
     @Autowired
     private ReserveTransferCommand reserveTransferCommand;
 
-    private static void assertCommitted(final Connection connection, final WalletId payer,
-                                        final WalletId payee, final int rounds) throws SQLException {
+    @Autowired
+    private WalletBalanceQuery walletBalanceQuery;
 
-        try (final var statement = connection.prepareStatement("""
-            SELECT COUNT(*) FROM mwe_transfer_reservation
-            WHERE source_wallet_id = ? AND destination_wallet_id = ?
-              AND amount = ? AND committed_at IS NOT NULL
-            """)) {
+    @Autowired
+    private PositionHistoryQuery positionHistoryQuery;
 
-            statement.setLong(1, payer.getId());
-            statement.setLong(2, payee.getId());
-            statement.setBigDecimal(3, AMOUNT);
+    private void assertBalances(final List<WalletId> wallets) {
 
-            try (final var row = statement.executeQuery()) {
-
-                assertTrue(row.next());
-                assertEquals(rounds, row.getInt(1), payer + " -> " + payee);
-            }
-        }
-    }
-
-    private static void assertBalances(final Connection connection, final List<WalletId> wallets)
-        throws SQLException {
-
-        try (final var statement = connection.prepareStatement("""
-            SELECT cash, liquidity, reserved, position
-            FROM mwe_wallet
-            WHERE wallet_id = ?
-            """)) {
-
-            for (final var wallet : wallets) {
-
-                statement.setLong(1, wallet.getId());
-
-                try (final var row = statement.executeQuery()) {
-
-                    assertTrue(row.next(), "Missing wallet " + wallet.getId());
-
-                    assertEquals(CASH, row.getBigDecimal("cash"), "Cash " + wallet);
-                    assertEquals(
-                        LIQUIDITY, row.getBigDecimal("liquidity"),
-                        "Liquidity " + wallet);
-                    assertEquals(
-                        ZERO, row.getBigDecimal("reserved"),
-                        "Reserved " + wallet);
-                    assertEquals(
-                        ZERO, row.getBigDecimal("position"),
-                        "Position " + wallet);
-                }
-            }
+        for (final var wallet : wallets) {
+            assertBalance(this.walletBalanceQuery, wallet, CASH, LIQUIDITY, ZERO, ZERO);
         }
     }
 
@@ -121,50 +85,62 @@ public class WalletCommandsRequestorLT {
 
         final var rounds = Integer.getInteger("wallet.load.rounds", 100_000);
 
+        final var workerCount = Integer.getInteger("wallet.load.workers", 3);
+
         assertTrue(rounds > 0);
+        assertTrue(workerCount > 0 && workerCount % 3 == 0, "Use equal worker counts on all three routes.");
+        assertTrue(rounds >= workerCount / 3, "Each worker needs at least one transfer.");
 
-        try (
-            final var connection = DriverManager.getConnection(
-                System.getenv("MYSQL_WALLET_DB_URL"), System.getenv("MYSQL_WALLET_DB_USER"),
-                System.getenv("MYSQL_WALLET_DB_PASSWORD"))) {
+        final var suffix = UUID.randomUUID().toString();
+        final var wallet1 = this.createWallet(1, suffix);
+        final var wallet2 = this.createWallet(2, suffix);
+        final var wallet3 = this.createWallet(3, suffix);
+        final var wallets = List.of(wallet1, wallet2, wallet3);
 
-            connection.setAutoCommit(false);
-            connection.setReadOnly(true);
-            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+        this.assertBalances(wallets);
 
-            final var suffix = UUID.randomUUID().toString();
-            final var wallet1 = this.createWallet(1, suffix);
-            final var wallet2 = this.createWallet(2, suffix);
-            final var wallet3 = this.createWallet(3, suffix);
-            final var wallets = List.of(wallet1, wallet2, wallet3);
+        final var workers = new ArrayList<Callable<Transfers>>(workerCount);
+        final var workersPerRoute = workerCount / 3;
 
-            assertBalances(connection, wallets);
+        // Keep the transfer count constant when comparing concurrency levels.
+        for (var i = 0; i < workersPerRoute; i++) {
 
-            final var workers = List.of(
-                this.transfers(wallet1, wallet2, rounds), this.transfers(wallet2, wallet3, rounds),
-                this.transfers(wallet3, wallet1, rounds));
+            final var count = rounds / workersPerRoute + (i < rounds % workersPerRoute ? 1 : 0);
 
-            try (final var executor = Executors.newFixedThreadPool(workers.size())) {
+            workers.add(this.transfers(wallet1, wallet2, count));
+            workers.add(this.transfers(wallet2, wallet3, count));
+            workers.add(this.transfers(wallet3, wallet1, count));
+        }
 
-                final var start = System.nanoTime();
-                final var results = executor.invokeAll(workers);
-                final var elapsed = System.nanoTime() - start;
+        final var routes = new ArrayList<Transfers>(workerCount);
 
-                for (final var result : results) {
-                    result.get();
-                }
+        try (final var executor = Executors.newFixedThreadPool(workers.size())) {
 
-                final var count = (long) rounds * workers.size();
+            final var start = System.nanoTime();
+            final var results = executor.invokeAll(workers);
+            final var elapsed = System.nanoTime() - start;
 
-                LOGGER.info(
-                    "{} transfers in {} ms ({} transfers/sec)", count,
-                    elapsed / 1_000_000.0, Math.round(count * 1_000_000_000.0 / elapsed));
+            for (final var result : results) {
+                routes.add(result.get());
             }
 
-            assertBalances(connection, wallets);
-            assertCommitted(connection, wallet1, wallet2, rounds);
-            assertCommitted(connection, wallet2, wallet3, rounds);
-            assertCommitted(connection, wallet3, wallet1, rounds);
+            final var count = (long) rounds * 3;
+
+            LOGGER.info(
+                "{} transfers in {} ms ({} transfers/sec), {} workers", count,
+                elapsed / 1_000_000.0, Math.round(count * 1_000_000_000.0 / elapsed), workerCount);
+        }
+
+        this.assertBalances(wallets);
+
+        for (final var wallet : wallets) {
+
+            final var expected = routes.stream()
+                                       .filter(route -> wallet.equals(route.source()) ||
+                                                        wallet.equals(route.destination()))
+                                       .toArray(Transfers[]::new);
+
+            assertHistory(this.positionHistoryQuery, wallet, expected);
         }
     }
 
@@ -189,9 +165,11 @@ public class WalletCommandsRequestorLT {
         return walletId;
     }
 
-    private Callable<Void> transfers(final WalletId payer, final WalletId payee, final int rounds) {
+    private Callable<Transfers> transfers(final WalletId payer, final WalletId payee, final int rounds) {
 
         return () -> {
+
+            final var ids = new ArrayList<EngineOperationId>(rounds);
 
             for (var i = 0; i < rounds; i++) {
 
@@ -201,12 +179,13 @@ public class WalletCommandsRequestorLT {
                         null));
 
                 final var commit = this.commitTransferCommand.execute(
-                    new CommitTransferCommand.Input(reservation.walletUpdateId()));
+                    new CommitTransferCommand.Input(reservation.engineOperationId()));
 
-                assertEquals(reservation.walletUpdateId(), commit.walletUpdateId());
+                assertEquals(reservation.engineOperationId(), commit.engineOperationId());
+                ids.add(commit.engineOperationId());
             }
 
-            return null;
+            return new Transfers(payer, payee, AMOUNT, ids);
         };
     }
 

@@ -1,15 +1,13 @@
 package org.mojave.core.wallet.engine.tigerbeetle;
 
 import com.tigerbeetle.Client;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.functions.LiquidityFunction.LiquidityReceipt;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.Ledger;
 import com.tigerbeetle.UInt128;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
 import org.mojave.core.wallet.engine.tigerbeetle.operation.AccountOperationsHandler;
 import org.mojave.core.wallet.engine.tigerbeetle.operation.LiquidityOperationsHandler;
 import org.mojave.core.wallet.engine.tigerbeetle.operation.PositionOperationsHandler;
-import org.mojave.core.wallet.engine.tigerbeetle.operation.SettlementOperationsHandler;
-import org.mojave.core.wallet.engine.tigerbeetle.task.CashReceiptReader;
-import org.mojave.core.wallet.engine.tigerbeetle.task.CreateHubAccounts;
-import org.mojave.core.wallet.engine.tigerbeetle.task.CreateWallet;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 
 import java.math.BigInteger;
@@ -26,9 +24,7 @@ public final class TigerBeetleWalletOperationEngine implements WalletOperationEn
 
     private final PositionOperationsHandler positionOperations;
 
-    private final SettlementOperationsHandler settlementOperations;
-
-    private final CashReceiptReader cashReceipts;
+    private final Ledger ledger;
 
     private boolean closed;
 
@@ -38,14 +34,12 @@ public final class TigerBeetleWalletOperationEngine implements WalletOperationEn
 
         try {
 
-            CreateHubAccounts.execute(this.client, settings.ledger());
+            this.ledger = new Ledger(this.client, settings.ledger());
+            this.ledger.hub().initialize();
 
-            this.accountOperations = new AccountOperationsHandler(
-                new CreateWallet(this.client, settings.ledger()));
-            this.cashReceipts = new CashReceiptReader(this.client, settings.ledger());
-            this.liquidityOperations = new LiquidityOperationsHandler(this.client, settings.ledger());
-            this.positionOperations = new PositionOperationsHandler(this.client, settings.ledger());
-            this.settlementOperations = new SettlementOperationsHandler(this.client, settings.ledger(), this.positionOperations);
+            this.accountOperations = new AccountOperationsHandler(this.ledger);
+            this.liquidityOperations = new LiquidityOperationsHandler(this.ledger);
+            this.positionOperations = new PositionOperationsHandler(this.ledger);
         } catch (final RuntimeException | Error exception) {
 
             this.client.close();
@@ -67,13 +61,7 @@ public final class TigerBeetleWalletOperationEngine implements WalletOperationEn
     }
 
     @Override
-    public SettlementOperations settlement() {
-
-        return this.settlementOperations;
-    }
-
-    @Override
-    public LiquidityOperations liquidity() {
+    public LiquidityOperationsHandler liquidity() {
 
         return this.liquidityOperations;
     }
@@ -81,7 +69,16 @@ public final class TigerBeetleWalletOperationEngine implements WalletOperationEn
     public CashReceipt recoverCashReceipt(final WalletId walletId, final WalletOperationId operation)
         throws InterruptedException {
 
-        return this.cashReceipts.recover(walletId, operation);
+        final var receipt = this.ledger.wallet(walletId).recoverCashReceipt(operation);
+
+        return new CashReceipt(receipt.operationId(), receipt.previousBalance(),
+            receipt.currentBalance(), receipt.actionAt());
+    }
+
+    public LiquidityReceipt recoverLiquidityReceipt(final WalletId walletId, final WalletOperationId operation)
+        throws InterruptedException {
+
+        return this.ledger.wallet(walletId).recoverLiquidityReceipt(operation);
     }
 
     @Override

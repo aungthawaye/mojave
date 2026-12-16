@@ -4,7 +4,6 @@ import org.mojave.component.misc.logger.ObjectLogger;
 import org.mojave.core.wallet.contract.command.transfer.CommitTransferCommand;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
 import org.mojave.core.wallet.contract.exception.InvalidReservationException;
-import org.mojave.core.wallet.domain.component.WalletHistoryRecovery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;
@@ -33,9 +32,9 @@ public class CommitTransferCommandHandler implements CommitTransferCommand {
 
         LOGGER.info("CommitTransferCommand : input: ({})", ObjectLogger.log(input));
 
-        this.recovery.commit(input.walletUpdateId());
+        this.recovery.commit(input.engineOperationId());
 
-        final var output = new Output(input.walletUpdateId());
+        final var output = new Output(input.engineOperationId());
 
         LOGGER.info("CommitTransferCommand : output : ({})", ObjectLogger.log(output));
 

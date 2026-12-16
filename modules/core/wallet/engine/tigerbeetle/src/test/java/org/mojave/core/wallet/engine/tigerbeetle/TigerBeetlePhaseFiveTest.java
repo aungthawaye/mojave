@@ -14,11 +14,11 @@ import org.mojave.core.wallet.contract.engine.WalletOperationEngine.LiquidityOpe
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletIdNotFoundException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletOperationId;
 import org.mojave.core.wallet.engine.tigerbeetle.TigerBeetleWalletOperationEngine.WalletDbSettings;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountIds;
 import org.mojave.core.wallet.engine.tigerbeetle.support.UserData;
-import org.mojave.core.wallet.engine.tigerbeetle.transfer.TransferIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.transfer.TransferIds;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
-import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
@@ -46,12 +46,12 @@ class TigerBeetlePhaseFiveTest {
 
         final var mapper = JsonMapper.builder().build();
 
-        for (final var value : List.of(new WalletUpdateId(42), new WalletUpdateId(TransferIds.newReservation().id()))) {
+        for (final var value : List.of(new EngineOperationId(42), new EngineOperationId(TransferIds.newReservation().id()))) {
 
             final var json = mapper.writeValueAsString(value);
 
-            assertEquals(value, mapper.readValue(json, WalletUpdateId.class));
-            assertEquals(value, new WalletUpdateId.ParamConverter().convert(value.toString()));
+            assertEquals(value, mapper.readValue(json, EngineOperationId.class));
+            assertEquals(value, new EngineOperationId.ParamConverter().convert(value.toString()));
         }
     }
 

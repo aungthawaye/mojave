@@ -9,9 +9,9 @@ import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CashReceipt;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InsufficientCashException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletIdNotFoundException;
 import org.mojave.core.wallet.engine.tigerbeetle.TigerBeetleWalletOperationEngine.WalletDbSettings;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountIds;
 import org.mojave.core.wallet.engine.tigerbeetle.support.UserData;
-import org.mojave.core.wallet.engine.tigerbeetle.transfer.TransferCode;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.transfer.TransferCode;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 
 import java.math.BigDecimal;

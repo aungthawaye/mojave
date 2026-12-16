@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.DuplicateWalletIdException;
 import org.mojave.core.wallet.engine.tigerbeetle.TigerBeetleWalletOperationEngine.WalletDbSettings;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountCode;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountCode;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountIds;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 
 import java.math.BigInteger;
@@ -45,20 +45,16 @@ class TigerBeetlePhaseTwoTest {
                 final var ledger = settings.ledger();
 
                 check(client, ledger, AccountIds.hubCash(ledger), AccountCode.HUB_CASH);
-                check(client, ledger, AccountIds.hubSettlement(ledger), AccountCode.HUB_SETTLEMENT);
 
                 final var cash = check(client, ledger, AccountIds.cash(WALLET, ledger), AccountCode.CASH);
                 final var liquidity = check(client, ledger, AccountIds.liquidity(WALLET, ledger), AccountCode.LIQUIDITY);
                 final var position = check(client, ledger, AccountIds.position(WALLET, ledger), AccountCode.POSITION);
-                final var settled = check(client, ledger,
-                    AccountIds.settledPosition(WALLET, ledger), AccountCode.SETTLED_POSITION);
 
-                assertEquals(first.get() + second.get(), settled.getTimestamp());
+                assertEquals(first.get() + second.get(), position.getTimestamp());
                 assertTrue(cash.getTimestamp() < liquidity.getTimestamp());
                 assertTrue(liquidity.getTimestamp() < position.getTimestamp());
-                assertTrue(position.getTimestamp() < settled.getTimestamp());
 
-                assertArrayEquals(cash.getUserData128(), settled.getUserData128());
+                assertArrayEquals(cash.getUserData128(), position.getUserData128());
                 assertTrue(UInt128.asBigInteger(cash.getUserData128()).signum() > 0);
             }
         }
@@ -72,7 +68,7 @@ class TigerBeetlePhaseTwoTest {
     }
 
     @Test
-    void provisionsOnlyMissingHubAccount() throws Exception {
+    void preservesExistingHubCash() throws Exception {
 
         final var settings = settings(903);
         final var ledger = settings.ledger();
@@ -86,23 +82,21 @@ class TigerBeetlePhaseTwoTest {
                 final var cash = check(client, ledger, AccountIds.hubCash(ledger), AccountCode.HUB_CASH);
 
                 assertEquals(original, cash.getTimestamp());
-                check(client, ledger, AccountIds.hubSettlement(ledger), AccountCode.HUB_SETTLEMENT);
             }
         }
     }
 
     @Test
-    void rejectsConflictingHubBeforeCreatingOtherAccount() throws Exception {
+    void rejectsConflictingHubCash() throws Exception {
 
         final var settings = settings(904);
         final var ledger = settings.ledger();
 
         try (final var client = settings.openClient()) {
 
-            seed(client, ledger, AccountIds.hubSettlement(ledger), AccountCode.HUB_CASH);
+            seed(client, ledger, AccountIds.hubCash(ledger), AccountCode.POSITION);
 
             assertThrows(IllegalStateException.class, () -> new TigerBeetleWalletOperationEngine(settings));
-            assertEquals(0, client.lookupAccounts(new IdBatch(UInt128.asBytes(AccountIds.hubCash(ledger)))).getLength());
         }
     }
 
@@ -121,8 +115,7 @@ class TigerBeetlePhaseTwoTest {
 
             final var remaining = new IdBatch(
                 UInt128.asBytes(AccountIds.cash(WALLET, ledger)),
-                UInt128.asBytes(AccountIds.liquidity(WALLET, ledger)),
-                UInt128.asBytes(AccountIds.settledPosition(WALLET, ledger)));
+                UInt128.asBytes(AccountIds.liquidity(WALLET, ledger)));
 
             assertEquals(0, client.lookupAccounts(remaining).getLength());
         }

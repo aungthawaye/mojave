@@ -17,9 +17,9 @@ import org.mojave.core.wallet.contract.engine.WalletAmount;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CommittedTransfer;
 import org.mojave.scheme.rule.constant.CurrencyDecimal;
 import org.mojave.scheme.rule.converter.identifier.wallet.WalletIdJavaType;
-import org.mojave.scheme.rule.converter.identifier.wallet.WalletUpdateIdJavaType;
+import org.mojave.scheme.rule.converter.identifier.wallet.EngineOperationIdJavaType;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
-import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 import static java.sql.Types.BIGINT;
 import static java.sql.Types.DECIMAL;
 
@@ -31,13 +31,13 @@ import static java.sql.Types.DECIMAL;
         @Index(name = "wlt_wallet_wlt_position_history_source_FK_IDX", columnList = "source_wallet_id"),
         @Index(name = "wlt_wallet_wlt_position_history_destination_FK_IDX", columnList = "destination_wallet_id")})
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class PositionHistory extends JpaEntity<WalletUpdateId> {
+public class PositionHistory extends JpaEntity<EngineOperationId> {
 
     @Id
-    @JavaType(WalletUpdateIdJavaType.class)
+    @JavaType(EngineOperationIdJavaType.class)
     @JdbcTypeCode(DECIMAL)
     @Column(name = "reservation_id", precision = 65, scale = 0, nullable = false, updatable = false)
-    protected WalletUpdateId id;
+    protected EngineOperationId id;
 
     @JavaType(WalletIdJavaType.class)
     @JdbcTypeCode(BIGINT)
@@ -60,7 +60,7 @@ public class PositionHistory extends JpaEntity<WalletUpdateId> {
 
     public PositionHistory(final CommittedTransfer receipt) {
 
-        this.id = new WalletUpdateId(receipt.reservationId().id());
+        this.id = new EngineOperationId(receipt.reservationId().id());
         this.sourceWalletId = receipt.source();
         this.destinationWalletId = receipt.destination();
         this.amount = WalletAmount.normalize(receipt.amount());
@@ -74,7 +74,7 @@ public class PositionHistory extends JpaEntity<WalletUpdateId> {
     }
 
     @Override
-    public WalletUpdateId getId() {
+    public EngineOperationId getId() {
 
         return this.id;
     }

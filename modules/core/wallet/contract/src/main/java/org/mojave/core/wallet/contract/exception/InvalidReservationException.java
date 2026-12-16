@@ -3,7 +3,7 @@ package org.mojave.core.wallet.contract.exception;
 import lombok.Getter;
 import org.mojave.component.misc.exception.ErrorTemplate;
 import org.mojave.component.misc.exception.UncheckedDomainException;
-import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 
 import java.math.BigInteger;
 import java.util.HashMap;
@@ -17,9 +17,9 @@ public class InvalidReservationException extends UncheckedDomainException {
     private static final String TEMPLATE =
         "Invalid or already committed reservation ({0}).";
 
-    private final WalletUpdateId reservationId;
+    private final EngineOperationId reservationId;
 
-    public InvalidReservationException(final WalletUpdateId reservationId) {
+    public InvalidReservationException(final EngineOperationId reservationId) {
 
         super(new ErrorTemplate(
             CODE, TEMPLATE, new String[]{reservationId.getId().toString()}));
@@ -29,7 +29,7 @@ public class InvalidReservationException extends UncheckedDomainException {
 
     public static InvalidReservationException from(final Map<String, String> extras) {
 
-        final var reservationId = new WalletUpdateId(new BigInteger(extras.get(Keys.RESERVATION_ID)));
+        final var reservationId = new EngineOperationId(new BigInteger(extras.get(Keys.RESERVATION_ID)));
 
         return new InvalidReservationException(reservationId);
     }

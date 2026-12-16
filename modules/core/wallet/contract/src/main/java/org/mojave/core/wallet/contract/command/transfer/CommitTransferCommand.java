@@ -4,7 +4,7 @@ import jakarta.validation.Valid;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
-import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 
 public interface CommitTransferCommand {
 
@@ -14,8 +14,8 @@ public interface CommitTransferCommand {
 
     Output execute(@NotNull @Valid Input input);
 
-    record Input(@JsonProperty(required = true) @NotNull WalletUpdateId walletUpdateId) { }
+    record Input(@JsonProperty(required = true) @NotNull EngineOperationId engineOperationId) { }
 
-    record Output(WalletUpdateId walletUpdateId) { }
+    record Output(EngineOperationId engineOperationId) { }
 
 }

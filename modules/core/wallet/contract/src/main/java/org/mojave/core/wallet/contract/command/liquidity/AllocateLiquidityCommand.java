@@ -4,7 +4,7 @@ import jakarta.validation.Valid;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
-import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 import org.mojave.scheme.rule.enums.Currency;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 
@@ -25,6 +25,6 @@ public interface AllocateLiquidityCommand {
                  String userData2,
                  String userData3) { }
 
-    record Output(WalletUpdateId walletUpdateId) { }
+    record Output(EngineOperationId engineOperationId) { }
 
 }

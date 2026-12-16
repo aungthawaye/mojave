@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletOperationId;
 import org.mojave.core.wallet.engine.tigerbeetle.TigerBeetleWalletOperationEngine.WalletDbSettings;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountCode;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountCode;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountIds;
 import org.mojave.core.wallet.engine.tigerbeetle.support.Amounts;
-import org.mojave.core.wallet.engine.tigerbeetle.transfer.TransferCode;
-import org.mojave.core.wallet.engine.tigerbeetle.transfer.TransferIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.transfer.TransferCode;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.transfer.TransferIds;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 
 import java.math.BigDecimal;
@@ -84,11 +84,9 @@ class TigerBeetlePhaseOneTest {
         final var wallet = new WalletId(42);
 
         assertEquals("6803e90000000000000000", AccountIds.hubCash(LEDGER).toString(16));
-        assertEquals("6803ea0000000000000000", AccountIds.hubSettlement(LEDGER).toString(16));
         assertEquals("6807d1000000000000002a", AccountIds.cash(wallet, LEDGER).toString(16));
         assertEquals("6807d2000000000000002a", AccountIds.liquidity(wallet, LEDGER).toString(16));
         assertEquals("6807d3000000000000002a", AccountIds.position(wallet, LEDGER).toString(16));
-        assertEquals("6807d4000000000000002a", AccountIds.settledPosition(wallet, LEDGER).toString(16));
 
         assertEquals("ffffffff07d1ffffffffffffffff", AccountIds.cash(new WalletId(-1), -1).toString(16));
         assertNotEquals(AccountIds.cash(wallet, LEDGER), AccountIds.cash(wallet, 840));
@@ -103,12 +101,11 @@ class TigerBeetlePhaseOneTest {
         assertEquals(restricted, AccountCode.CASH.flags());
         assertEquals(restricted, AccountCode.LIQUIDITY.flags());
 
-        for (final var role : List.of(AccountCode.HUB_CASH, AccountCode.HUB_SETTLEMENT,
-            AccountCode.POSITION, AccountCode.SETTLED_POSITION)) {
+        for (final var role : List.of(AccountCode.HUB_CASH, AccountCode.POSITION)) {
             assertEquals(AccountFlags.HISTORY, role.flags());
         }
 
-        assertEquals(List.of(1001, 1002, 1003, 1004, 2001, 2002, 3001, 3002, 3003, 3004),
+        assertEquals(List.of(1001, 1002, 1003, 1004, 2001, 2002),
             Arrays.stream(TransferCode.values()).map(TransferCode::code).toList());
     }
 

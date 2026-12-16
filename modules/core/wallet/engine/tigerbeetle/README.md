@@ -1,6 +1,6 @@
 # Wallet operation engine and accounting
 
-For the current wallet implementation see the [wallet engine guide](docs/README.md) and the [shared position and cutoff API](../tigerbeetle/docs/implementation.md#phase-7-position-and-cutoff-api).
+For the current wallet implementation see the [wallet engine guide](docs/README.md).
 
 ## Previous engine design
 
@@ -102,7 +102,7 @@ required: pending amounts become posted amounts. Rollback uses two linked VOID_P
 returns the final resolution timestamp. Reservations have no automatic timeout.
 
 Termination checks that both pending sides are empty, then freezes all five wallet accounts in a linked chain of zero-amount closing pending
-transfers. It preserves funds, capacity, obligations and history; it is not a payout or settlement.
+transfers. It preserves funds, capacity, obligations and history.
 Outstanding reservations atomically reject termination. Resolve them before closing. Terminated wallets remain in position snapshots so outstanding obligations do not disappear.
 
 ## Why capacity is mirrored in Position
@@ -166,10 +166,10 @@ ledgers, or perform an explicit migration before interpreting historical positio
 PositionOperations provides:
 
 - capacity(walletId, amount, currency): adjust configured capacity and its mirror.
-- getAll(currency): capture a committed database cutoff and return a PositionSnapshot.
-- getAll(currency, timestamp): return the same historical view at an explicit inclusive cutoff.
+- getAll(currency): capture a committed database snapshot boundary and return a PositionSnapshot.
+- getAll(currency, timestamp): return the same historical view at an explicit inclusive snapshot boundary.
 
-PositionSnapshot contains currency, the exact cutoff timestamp, and an immutable list of
+PositionSnapshot contains currency, the exact snapshot boundary timestamp, and an immutable list of
 WalletPosition(walletId, amount), sorted by wallet ID. Positive positions are net outgoing
 obligations; negative positions are net receipts. The exact decimal sum is zero per currency.
 Pending reservations are excluded from these posted positions. Do not sum different currencies.
@@ -187,7 +187,7 @@ entries are skipped. Capacity adjustments (code 2) and closure entries (code 3) 
 
 This replay gives the business position directly without combining mutable current balances
 or reading CAPACITY and POSITION at different times. It also avoids a false position when T
-falls between the two events of a linked capacity adjustment. A fixed cutoff remains stable
+falls between the two events of a linked capacity adjustment. A fixed snapshot boundary remains stable
 while new writes arrive. Every posted fund entry contributes equal and opposite changes, and
 the reader checks the exact total before returning. Missing wallet endpoints or unexpected
 account namespaces fail the query instead of returning a partial view. The per-wallet result
@@ -196,7 +196,7 @@ is based on the immutable event history, not adjusted afterwards to force the to
 These guarantees require the managed posting protocol: all business position movements must
 use fund code 1, both endpoints must be wallet POSITION accounts, and administrative allowance
 changes must use code 2. Imported/backdated writes and direct external edits outside this
-protocol are not supported. All pages share the same fixed cutoff. The first implementation
+protocol are not supported. All pages share the same fixed snapshot boundary. The first implementation
 replays history on every query (linear in wallets plus fund events); it has no checkpoints or
 cache and is intended for correctness before query-performance optimization.
 
@@ -292,7 +292,7 @@ The zero-capacity recipients can return their received funds because their negat
 provide outgoing allowance.
 
 Historical assertions replay the initial, first-phase and final timestamps after all transfers
-finish. An additional cutoff at the 100th posted outgoing position entry calculates expected
+finish. An additional snapshot boundary at the 100th posted outgoing position entry calculates expected
 positions from the actual concurrent execution order. Both the three-wallet position sum and
 the currency-wide snapshot sum must be zero.
 

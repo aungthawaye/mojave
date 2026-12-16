@@ -44,7 +44,6 @@ public final class ErrorResolver {
 
         public static final int INVALID_RESERVATION = 30009;
 
-        public static final int SETTLEMENT_CONFLICT = 30010;
 
         private Codes() {
         }

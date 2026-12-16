@@ -1,6 +1,5 @@
 package org.mojave.core.wallet.engine.tigerbeetle.operation;
 
-import com.tigerbeetle.Client;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CashBalanceLimitExceededException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CashReceipt;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CommittedTransfer;
@@ -9,36 +8,22 @@ import org.mojave.core.wallet.contract.engine.WalletOperationEngine.Insufficient
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InvalidReservationException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.LiquidityOperations;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletIdNotFoundException;
+import org.mojave.core.wallet.contract.engine.WalletOperationEngine.ReservedTransfer;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletOperationId;
-import org.mojave.core.wallet.engine.tigerbeetle.task.AllocateLiquidity;
-import org.mojave.core.wallet.engine.tigerbeetle.task.CommitTransfer;
-import org.mojave.core.wallet.engine.tigerbeetle.task.DepositCash;
-import org.mojave.core.wallet.engine.tigerbeetle.task.ReleaseLiquidity;
-import org.mojave.core.wallet.engine.tigerbeetle.task.ReserveTransfer;
-import org.mojave.core.wallet.engine.tigerbeetle.task.WithdrawCash;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
-
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.functions.LiquidityFunction.LiquidityReceipt;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.functions.LiquidityFunction.CommitmentReceipt;
 import java.math.BigDecimal;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.Ledger;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.transfer.TransferIds;
 
 public final class LiquidityOperationsHandler implements LiquidityOperations {
 
-    private final DepositCash depositCash;
-    private final WithdrawCash withdrawCash;
+    private final Ledger ledger;
 
-    private final AllocateLiquidity allocateLiquidity;
-    private final ReleaseLiquidity releaseLiquidity;
+    public LiquidityOperationsHandler(final Ledger ledger) {
 
-    private final ReserveTransfer reserveTransfer;
-    private final CommitTransfer commitTransfer;
-
-    public LiquidityOperationsHandler(final Client client, final int ledger) {
-
-        this.depositCash = new DepositCash(client, ledger);
-        this.withdrawCash = new WithdrawCash(client, ledger);
-        this.allocateLiquidity = new AllocateLiquidity(client, ledger);
-        this.releaseLiquidity = new ReleaseLiquidity(client, ledger);
-        this.reserveTransfer = new ReserveTransfer(client, ledger);
-        this.commitTransfer = new CommitTransfer(client, ledger);
+        this.ledger = ledger;
     }
 
     @Override
@@ -46,7 +31,10 @@ public final class LiquidityOperationsHandler implements LiquidityOperations {
                                final String userData1, final String userData2, final String userData3)
         throws WalletIdNotFoundException, CashBalanceLimitExceededException {
 
-        return this.depositCash.execute(walletId, amount, userData1, userData2, userData3);
+        final var receipt = this.ledger.wallet(walletId).deposit(amount, userData1, userData2, userData3);
+
+        return new CashReceipt(receipt.operationId(), receipt.previousBalance(),
+            receipt.currentBalance(), receipt.actionAt());
     }
 
     @Override
@@ -54,7 +42,10 @@ public final class LiquidityOperationsHandler implements LiquidityOperations {
                                 final String userData1, final String userData2, final String userData3)
         throws WalletIdNotFoundException, InsufficientCashException {
 
-        return this.withdrawCash.execute(walletId, amount, userData1, userData2, userData3);
+        final var receipt = this.ledger.wallet(walletId).withdraw(amount, userData1, userData2, userData3);
+
+        return new CashReceipt(receipt.operationId(), receipt.previousBalance(),
+            receipt.currentBalance(), receipt.actionAt());
     }
 
     @Override
@@ -62,34 +53,72 @@ public final class LiquidityOperationsHandler implements LiquidityOperations {
                                       final String userData1, final String userData2, final String userData3)
         throws WalletIdNotFoundException, InsufficientCashException {
 
-        return this.allocateLiquidity.execute(walletId, amount, userData1, userData2, userData3);
+        final var receipt = this.allocateWithReceipt(walletId, amount, userData1, userData2, userData3);
+
+        return receipt.operationId();
+    }
+
+    public LiquidityReceipt allocateWithReceipt(final WalletId walletId, final BigDecimal amount,
+                                                 final String userData1, final String userData2, final String userData3)
+        throws WalletIdNotFoundException, InsufficientCashException {
+
+        return this.ledger.wallet(walletId).allocate(amount, userData1, userData2, userData3);
     }
 
     @Override
     public WalletOperationId release(final WalletId walletId, final BigDecimal amount)
         throws WalletIdNotFoundException, InsufficientLiquidityException, CashBalanceLimitExceededException {
 
-        return this.releaseLiquidity.execute(walletId, amount);
+        final var receipt = this.releaseWithReceipt(walletId, amount);
+
+        return receipt.operationId();
+    }
+
+    public LiquidityReceipt releaseWithReceipt(final WalletId walletId, final BigDecimal amount)
+        throws WalletIdNotFoundException, InsufficientLiquidityException, CashBalanceLimitExceededException {
+
+        return this.ledger.wallet(walletId).release(amount);
     }
 
     @Override
-    public WalletOperationId reserve(final WalletId source, final WalletId destination, final BigDecimal amount,
-                                     final String userData1, final String userData2, final String userData3)
+    public WalletOperationId newReservationId() {
+
+        return TransferIds.newReservation();
+    }
+
+    @Override
+    public void reserve(final ReservedTransfer reservation, final String userData1,
+                        final String userData2, final String userData3)
         throws InsufficientLiquidityException, WalletIdNotFoundException {
 
-        return this.reserveTransfer.execute(source, destination, amount, userData1, userData2, userData3);
+        final var sender = this.ledger.wallet(reservation.source());
+        final var receiver = this.ledger.wallet(reservation.destination());
+
+        sender.reserve(reservation.reservationId(), receiver, reservation.amount(), userData1, userData2, userData3);
+    }
+
+    @Override
+    public CommittedTransfer commitReserved(final ReservedTransfer reservation) throws InvalidReservationException {
+
+        return committedTransfer(this.ledger.commitReserved(reservation));
     }
 
     @Override
     public CommittedTransfer lookupCommittedTransfer(final WalletOperationId reservationId)
         throws InvalidReservationException {
 
-        return this.commitTransfer.lookup(reservationId);
+        return committedTransfer(this.ledger.lookupCommittedTransfer(reservationId));
     }
 
     @Override
-    public void commit(final WalletOperationId reservationId) throws InvalidReservationException {
+    public CommittedTransfer commit(final WalletOperationId reservationId) throws InvalidReservationException {
 
-        this.commitTransfer.execute(reservationId);
+        return committedTransfer(this.ledger.commit(reservationId));
+    }
+
+    private static CommittedTransfer committedTransfer(final CommitmentReceipt receipt) {
+
+        return new CommittedTransfer(receipt.reservationId(), receipt.sourceWalletId(),
+            receipt.destinationWalletId(), receipt.amount(), receipt.actionAt());
     }
 }

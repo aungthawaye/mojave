@@ -12,6 +12,7 @@ import org.mojave.core.wallet.contract.engine.WalletOperationEngine.Insufficient
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InsufficientLiquidityException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InvalidReservationException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletIdNotFoundException;
+import org.mojave.core.wallet.contract.engine.WalletOperationEngine.ReservedTransfer;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletOperationId;
 import org.mojave.scheme.rule.enums.Currency;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
@@ -210,7 +211,7 @@ public class LiquidityOperationsHandler implements WalletOperationEngine.Liquidi
     }
 
     @Override
-    public void commit(final WalletOperationId reservationId) throws InvalidReservationException {
+    public CommittedTransfer commit(final WalletOperationId reservationId) throws InvalidReservationException {
 
         if (reservationId == null || reservationId.id() == null || reservationId.id().bitLength() > 63) {
             throw new InvalidReservationException();
@@ -218,13 +219,32 @@ public class LiquidityOperationsHandler implements WalletOperationEngine.Liquidi
 
         try {
 
-            this.jdbcTemplate.execute(
-                SQL_COMMIT_TRANSFER, (CallableStatementCallback<Void>) statement -> {
+            return this.jdbcTemplate.execute(
+                SQL_COMMIT_TRANSFER, (CallableStatementCallback<CommittedTransfer>) statement -> {
 
                     statement.setLong(1, reservationId.id().longValueExact());
-                    statement.execute();
 
-                    return null;
+                    var hasResultSet = statement.execute();
+
+                    while (!hasResultSet && statement.getUpdateCount() != -1) {
+                        hasResultSet = statement.getMoreResults();
+                    }
+
+                    if (!hasResultSet) {
+                        throw new SQLException("Commit procedure did not return a receipt.");
+                    }
+
+                    try (final var row = statement.getResultSet()) {
+
+                        if (!row.next()) {
+                            throw new SQLException("Commit procedure returned an empty receipt.");
+                        }
+
+                        return new CommittedTransfer(
+                            reservationId, new WalletId(row.getLong("source_wallet_id")),
+                            new WalletId(row.getLong("destination_wallet_id")), row.getBigDecimal("amount"),
+                            Instant.ofEpochSecond(row.getLong("committed_at")));
+                    }
                 });
 
         } catch (final DataAccessException exception) {
@@ -265,29 +285,25 @@ public class LiquidityOperationsHandler implements WalletOperationEngine.Liquidi
     }
 
     @Override
-    public WalletOperationId reserve(final WalletId source, final WalletId destination,
-                                     final BigDecimal amount,
-                                     final String userData1, final String userData2,
-                                     final String userData3)
+    public WalletOperationId newReservationId() {
+
+        return new WalletOperationId(BigInteger.valueOf(Snowflake.get().nextId()));
+    }
+
+    @Override
+    public void reserve(final ReservedTransfer reservation, final String userData1,
+                        final String userData2, final String userData3)
         throws InsufficientLiquidityException, WalletIdNotFoundException {
-
-        if (source.equals(destination)) {
-            throw new IllegalArgumentException("Transfer wallets must be distinct.");
-        }
-
-        final var normalized = WalletAmount.normalize(amount);
-        final var reservationId = new WalletOperationId(
-            BigInteger.valueOf(Snowflake.get().nextId()));
 
         try {
 
             this.jdbcTemplate.execute(
                 SQL_RESERVE_TRANSFER, (CallableStatementCallback<Void>) statement -> {
 
-                    statement.setLong(1, reservationId.id().longValueExact());
-                    statement.setLong(2, source.getId());
-                    statement.setLong(3, destination.getId());
-                    statement.setBigDecimal(4, normalized);
+                    statement.setLong(1, reservation.reservationId().id().longValueExact());
+                    statement.setLong(2, reservation.source().getId());
+                    statement.setLong(3, reservation.destination().getId());
+                    statement.setBigDecimal(4, reservation.amount());
 
                     statement.execute();
 
@@ -306,8 +322,6 @@ public class LiquidityOperationsHandler implements WalletOperationEngine.Liquidi
                 default -> throw exception;
             }
         }
-
-        return reservationId;
     }
 
     private WalletOperationId executeLiquidityChange(final String sql, final WalletId walletId,

@@ -11,7 +11,7 @@ public class WalletIntercomRequestorTestSettings
     public NatsConfiguration.NatsSettings natsSettings() {
 
         return new NatsConfiguration.NatsSettings(
-            new String[]{"nats://localhost:4222"},
+            new String[]{System.getProperty("wallet.test.nats.url", "nats://localhost:4222")},
             "wallet-intercom-requestor", null, null, null, 5000, 10, 1000, false);
     }
 

@@ -1,5 +1,8 @@
 package org.mojave.core.wallet.engine.tigerbeetle;
 
+import org.mojave.core.wallet.contract.command.position.CutoffId;
+import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CutoffReceipt;
+import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CutoffPositionReceipt;
 import com.tigerbeetle.Client;
 import com.tigerbeetle.IdBatch;
 import com.tigerbeetle.UInt128;
@@ -10,20 +13,18 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
+import org.mojave.core.wallet.contract.engine.WalletOperationEngine.ReservedTransfer;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.CashBalanceLimitExceededException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.DuplicateWalletIdException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InsufficientCashException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InsufficientLiquidityException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InvalidReservationException;
-import org.mojave.core.wallet.contract.engine.WalletOperationEngine.SettlementNotFoundException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletIdNotFoundException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletOperationId;
 import org.mojave.core.wallet.engine.mysql.MySqlWalletOperationEngine;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountIds;
 import org.mojave.core.wallet.engine.tigerbeetle.support.Amounts;
-import org.mojave.scheme.rule.identifier.settlement.SettlementWindowId;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
-import org.springframework.dao.DataAccessException;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -36,7 +37,6 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -92,216 +92,6 @@ class WalletEngineParityTest {
     }
 
     @Test
-    void mysqlCutoffWaitsForEarlierHistoryAndSurvivesReopen() throws Exception {
-
-        final var wallet = new WalletId(501);
-        final var window = new SettlementWindowId(501);
-        final var database = this.mysqlSettings.connection();
-
-        this.mysql.account().create(wallet, null, null, null);
-
-        try (final var executor = Executors.newVirtualThreadPerTaskExecutor();
-             final var writer = DriverManager.getConnection(database.url(), database.username(), database.password());
-             final var statement = writer.createStatement()) {
-
-            // Pause a write between recording its history and committing the transaction.
-            writer.setAutoCommit(false);
-            statement.executeUpdate("UPDATE mwe_wallet SET cash = 1 WHERE wallet_id = 501");
-            statement.execute("CALL sp_record_wallet_history(501, NULL)");
-
-            final var request = executor.submit(() -> this.mysql.settlement().cutoff(window));
-
-            try {
-
-                this.awaitGateWait();
-                assertTrue(!request.isDone());
-
-                writer.commit();
-            } catch (final Exception | AssertionError failure) {
-
-                writer.rollback();
-
-                throw failure;
-            }
-
-            final var marker = request.get(10, TimeUnit.SECONDS);
-
-            this.mysql.liquidity().withdraw(wallet, ONE, null, null, null);
-
-            try (final var reopened = new MySqlWalletOperationEngine(this.mysqlSettings)) {
-
-                assertEquals(marker, reopened.settlement().lookupCutoff(window));
-                assertEquals(marker, reopened.settlement().cutoff(window));
-                assertEquals(ONE, reopened.position().snapshot(wallet, marker.timestamp()).cash());
-                assertEquals(ZERO, reopened.position().balance(wallet).cash());
-            }
-        }
-    }
-
-    private void awaitGateWait() throws Exception {
-
-        final var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-
-        try (final var query = this.sql.prepareStatement("""
-            SELECT 1 FROM performance_schema.data_locks
-            WHERE OBJECT_SCHEMA = DATABASE() AND OBJECT_NAME = 'mwe_history_gate'
-              AND LOCK_STATUS = 'WAITING' LIMIT 1
-            """)) {
-
-            while (System.nanoTime() < deadline) {
-
-                try (final var result = query.executeQuery()) {
-                    if (result.next()) {
-                        return;
-                    }
-                }
-
-                Thread.sleep(10);
-            }
-        }
-
-        throw new AssertionError("Cutoff did not wait for the earlier wallet event.");
-    }
-
-    @Test
-    void failedHubUpdateRollsBackTheEntireMySqlSettlement() throws Exception {
-
-        final var a = new WalletId(851);
-        final var b = new WalletId(852);
-        final var opening = new SettlementWindowId(850);
-        final var closing = new SettlementWindowId(851);
-        final var settlement = this.mysql.settlement();
-        final var operations = this.mysql.liquidity();
-        final var database = this.mysqlSettings.connection();
-
-        fund(this.mysql, a, ONE);
-        this.mysql.account().create(b, null, null, null);
-        settlement.cutoff(opening);
-        operations.commit(operations.reserve(a, b, ONE, null, null, null));
-        settlement.cutoff(closing);
-
-        try (final var writer = DriverManager.getConnection(database.url(), database.username(), database.password());
-             final var statement = writer.createStatement()) {
-
-            statement.execute("""
-                CREATE TRIGGER fail_hub_update BEFORE UPDATE ON mwe_hub_settlement
-                FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected Hub update failure'
-                """);
-
-            try {
-
-                final var failure = assertThrows(DataAccessException.class,
-                    () -> settlement.settlePayable(a, opening, closing, ONE));
-
-                assertTrue(failure.getMostSpecificCause().getMessage().contains("Injected Hub update failure"));
-            } finally {
-                statement.execute("DROP TRIGGER fail_hub_update");
-            }
-
-            try (final var row = statement.executeQuery(
-                "SELECT COUNT(*) FROM mwe_wallet_history WHERE wallet_id = 851 AND settled_position <> 0")) {
-
-                assertTrue(row.next());
-                assertEquals(0, row.getInt(1));
-            }
-        }
-
-        assertThrows(SettlementNotFoundException.class, () -> settlement.lookupSettlement(a, closing));
-        assertEquals(ZERO, this.mysql.position().balance(a).settledPosition());
-
-        settlement.settlePayable(a, opening, closing, ONE);
-        settlement.settleReceivable(b, opening, closing, ONE);
-
-        assertTrue(settlement.reconcile(opening, closing, List.of(a, b)).reconciled());
-    }
-
-    @Test
-    void balancedHubCannotHideMissingSettlementPostings() throws Exception {
-
-        WalletSettlementScenarios.missingOffsettingPair(this.mysql);
-        WalletSettlementScenarios.missingOffsettingPair(this.tiger);
-    }
-
-    @Test
-    void overlappingRequestsCannotSettleTheSameObligationTwice() throws Exception {
-
-        WalletSettlementScenarios.overlappingRequests(this.mysql);
-        WalletSettlementScenarios.overlappingRequests(this.tiger);
-    }
-
-    @Test
-    void settlementOffsetsAreIndependentOfNewPaymentsAndSpentReceipts() throws Exception {
-
-        WalletSettlementScenarios.delayedWindows(this.mysql);
-        WalletSettlementScenarios.delayedWindows(this.tiger);
-    }
-
-    @Test
-    void validatesSettlementAgainstImmutableWindowPositions() throws Exception {
-
-        WalletSettlementScenarios.validation(this.mysql);
-        WalletSettlementScenarios.validation(this.tiger);
-    }
-
-    @Test
-    void concurrentSettlementRetriesRecoverOriginalReceiptAfterReopen() throws Exception {
-
-        final var settings = new TigerBeetleWalletOperationEngine.WalletDbSettings(
-            BigInteger.ZERO, List.of(System.getProperty("tigerbeetle.emptyReplica")), LEDGER);
-
-        try (final var mysqlPeer = new MySqlWalletOperationEngine(this.mysqlSettings);
-             final var tigerPeer = new TigerBeetleWalletOperationEngine(settings)) {
-
-            final var sqlReceipt = WalletSettlementScenarios.concurrentRetries(this.mysql, mysqlPeer);
-            final var tigerReceipt = WalletSettlementScenarios.concurrentRetries(this.tiger, tigerPeer);
-
-            try (final var mysqlReader = new MySqlWalletOperationEngine(this.mysqlSettings);
-                 final var tigerReader = new TigerBeetleWalletOperationEngine(settings)) {
-
-                assertEquals(sqlReceipt, mysqlReader.settlement().lookupSettlement(
-                    sqlReceipt.walletId(), sqlReceipt.currentWindowId()));
-                assertEquals(tigerReceipt, tigerReader.settlement().lookupSettlement(
-                    tigerReceipt.walletId(), tigerReceipt.currentWindowId()));
-            }
-        }
-
-        try (final var statement = this.sql.createStatement();
-             final var row = statement.executeQuery("SELECT debits_posted, credits_posted FROM mwe_hub_settlement")) {
-
-            assertTrue(row.next());
-            assertEquals(row.getBigDecimal(1), row.getBigDecimal(2));
-            assertTrue(row.getBigDecimal(1).compareTo(ONE) >= 0);
-        }
-
-        final var hub = this.inspector.lookupAccounts(new IdBatch(UInt128.asBytes(AccountIds.hubSettlement(LEDGER))));
-
-        assertTrue(hub.next());
-        assertEquals(hub.getDebitsPosted(), hub.getCreditsPosted());
-        assertTrue(hub.getDebitsPosted().signum() > 0);
-    }
-
-    @Test
-    void historicalBalancesAndOverlappingWindows() throws Exception {
-
-        WalletWindowScenarios.historicalBalances(this.mysql);
-        WalletWindowScenarios.historicalBalances(this.tiger);
-    }
-
-    @Test
-    void concurrentRequestsRecoverOneCutoff() throws Exception {
-
-        WalletWindowScenarios.duplicateCutoffs(this.mysql);
-        WalletWindowScenarios.duplicateCutoffs(this.tiger);
-    }
-
-    @Test
-    void paymentsReconcileAtEveryConcurrentCutoff() throws Exception {
-
-        WalletWindowScenarios.concurrentPayments(this.mysql);
-        WalletWindowScenarios.concurrentPayments(this.tiger);
-    }
-
-    @Test
     void comparesBalancesAtEachPaymentStage() throws Exception {
 
         final var source = new WalletId(1);
@@ -343,7 +133,10 @@ class WalletEngineParityTest {
         assertThrows(WalletIdNotFoundException.class,
             () -> operations.reserve(source, new WalletId(999), ONE, null, null, null));
 
-        final var id = operations.reserve(source, destination, amount, null, null, null);
+        final var id = operations.newReservationId();
+        final var reservation = new ReservedTransfer(id, source, destination, amount);
+
+        operations.reserve(reservation, null, null, null);
 
         assertThrows(InsufficientLiquidityException.class, () -> operations.release(source, ONE));
         assertThrows(InsufficientLiquidityException.class, () -> operations.release(destination, UNIT));
@@ -353,9 +146,7 @@ class WalletEngineParityTest {
 
         assertThrows(InvalidReservationException.class, () -> operations.lookupCommittedTransfer(id));
 
-        operations.commit(id);
-
-        final var receipt = operations.lookupCommittedTransfer(id);
+        final var receipt = operations.commitReserved(reservation);
 
         assertEquals(id, receipt.reservationId());
         assertEquals(source, receipt.source());
@@ -490,6 +281,42 @@ class WalletEngineParityTest {
     }
 
     @Test
+    void mysqlReservationsAndCommitsShareWalletLockOrder() throws Exception {
+
+        final var source = new WalletId(13);
+        final var destination = new WalletId(14);
+        final var workerCount = 30;
+        final var perWorker = 100;
+        final var budget = ONE.multiply(BigDecimal.valueOf(workerCount * perWorker));
+
+        fund(this.mysql, source, budget);
+        this.mysql.account().create(destination, null, null, null);
+
+        final var operations = this.mysql.liquidity();
+        final var workers = new ArrayList<Callable<Integer>>();
+
+        // Overlap new reservation inserts with commits on the same two wallets.
+        for (var worker = 0; worker < workerCount; worker++) {
+
+            workers.add(() -> {
+
+                for (var round = 0; round < perWorker; round++) {
+
+                    final var id = operations.reserve(source, destination, ONE, null, null, null);
+
+                    assertEquals(id, operations.commit(id).reservationId());
+                }
+
+                return perWorker;
+            });
+        }
+
+        assertEquals(workerCount, race(workers).size());
+        assertEquals(new Balance(ZERO, ZERO, ZERO, budget.negate()), this.balance(this.mysql, source));
+        assertEquals(new Balance(ZERO, budget, ZERO, budget), this.balance(this.mysql, destination));
+    }
+
+    @Test
     void circularTransfersConserveFundsAndClearAllReservations() throws Exception {
 
         final var rounds = Integer.getInteger("wallet.test.rounds", 100);
@@ -533,6 +360,172 @@ class WalletEngineParityTest {
             for (final var wallet : wallets) {
                 assertEquals(new Balance(ZERO, budget, ZERO, ZERO), this.balance(engine, wallet));
             }
+        }
+    }
+
+    @Test
+    void independentEnginesCloseWindowsAndReplayAfterRestart() throws Exception {
+
+        final var url = "jdbc:mysql://127.0.0.1:" + System.getenv("WALLET_TEST_MYSQL_PORT") +
+            "/wallet_cutoff_test?allowPublicKeyRetrieval=true&sslMode=DISABLED";
+        final var mysqlConfig = new MySqlWalletOperationEngine.WalletDbSettings(
+            new MySqlWalletOperationEngine.WalletDbSettings.Connection(
+                url, "root", System.getenv("WALLET_TEST_MYSQL_PASSWORD"), 30_000, 5_000, 1_800_000, 600_000, 300_000),
+            new MySqlWalletOperationEngine.WalletDbSettings.Pool("cutoff-parity", 1, 5));
+        final var tigerConfig = new TigerBeetleWalletOperationEngine.WalletDbSettings(
+            BigInteger.ZERO, List.of(System.getProperty("tigerbeetle.emptyReplica")), 945);
+
+        final List<CutoffReceipt> mysqlReceipts;
+        final List<CutoffReceipt> tigerReceipts;
+
+        try (final var sqlEngine = new MySqlWalletOperationEngine(mysqlConfig);
+             final var tigerEngine = new TigerBeetleWalletOperationEngine(tigerConfig)) {
+
+            mysqlReceipts = cutoffWindows(sqlEngine);
+            tigerReceipts = cutoffWindows(tigerEngine);
+
+            for (var index = 0; index < mysqlReceipts.size(); index++) {
+
+                final var expected = mysqlReceipts.get(index);
+                final var actual = tigerReceipts.get(index);
+
+                assertEquals(expected.cutoffId(), actual.cutoffId());
+                assertEquals(expected.previousCutoffId(), actual.previousCutoffId());
+                assertEquals(expected.positions(), actual.positions());
+                assertEquals(expected.totalPayable(), actual.totalPayable());
+                assertEquals(expected.totalReceivable(), actual.totalReceivable());
+            }
+        }
+
+        try (final var sqlEngine = new MySqlWalletOperationEngine(mysqlConfig);
+             final var tigerEngine = new TigerBeetleWalletOperationEngine(tigerConfig)) {
+
+            verifyReplay(sqlEngine, mysqlReceipts);
+            verifyReplay(tigerEngine, tigerReceipts);
+        }
+    }
+
+    private static List<CutoffReceipt> cutoffWindows(final WalletOperationEngine engine) throws Exception {
+
+        final var a = new WalletId(1);
+        final var b = new WalletId(2);
+        final var c = new WalletId(3);
+        final var amount = new BigDecimal("100.0000");
+        final var partial = new BigDecimal("40.0000");
+        final var closing = amount.subtract(partial);
+
+        fund(engine, a, amount);
+        engine.account().create(b, null, null, null);
+
+        final var payment = engine.liquidity().reserve(a, b, amount, null, null, null);
+        engine.liquidity().commit(payment);
+
+        final var reverse = engine.liquidity().reserve(b, a, partial, null, null, null);
+        final var first = engine.position().cutoff(new CutoffId(90));
+
+        assertEquals(null, first.previousCutoffId());
+        assertEquals(amount, first.totalPayable());
+        assertEquals(List.of(
+            new CutoffPositionReceipt(a, ZERO, amount.negate(), amount, ZERO),
+            new CutoffPositionReceipt(b, ZERO, amount, ZERO, amount)), first.positions());
+
+        engine.account().create(c, null, null, null);
+        engine.liquidity().commit(reverse);
+
+        final var second = engine.position().cutoff(new CutoffId(10));
+
+        assertEquals(first.cutoffId(), second.previousCutoffId());
+        assertEquals(partial, second.totalPayable());
+        assertEquals(partial, second.totalReceivable());
+        assertEquals(List.of(
+            new CutoffPositionReceipt(a, amount.negate(), closing.negate(), ZERO, partial),
+            new CutoffPositionReceipt(b, amount, closing, partial, ZERO),
+            new CutoffPositionReceipt(c, ZERO, ZERO, ZERO, ZERO)), second.positions());
+
+        return List.of(first, second);
+    }
+
+    private static void verifyReplay(final WalletOperationEngine engine, final List<CutoffReceipt> receipts)
+        throws Exception {
+
+        for (final var receipt : receipts) {
+            assertEquals(receipt, engine.position().cutoff(receipt.cutoffId()));
+        }
+
+        final Callable<CutoffReceipt> first = () -> engine.position().cutoff(new CutoffId(5));
+        final Callable<CutoffReceipt> second = () -> engine.position().cutoff(new CutoffId(80));
+        final var results = race(List.of(first, second, first));
+
+        assertEquals(results.getFirst(), results.getLast());
+
+        final var a = results.getFirst();
+        final var b = results.get(1);
+        final var last = receipts.getLast().cutoffId();
+
+        assertTrue((last.equals(a.previousCutoffId()) && a.cutoffId().equals(b.previousCutoffId())) ||
+            (last.equals(b.previousCutoffId()) && b.cutoffId().equals(a.previousCutoffId())));
+        assertEquals(ZERO, a.totalPayable());
+        assertEquals(ZERO, b.totalReceivable());
+    }
+
+    @Test
+    void cutoffDuringCommitIsBalancedAndRepeatable() throws Exception {
+
+        final var from = new WalletId(11);
+        final var to = new WalletId(12);
+        final var cutoff = new CutoffId(101);
+
+        for (final var engine : List.<WalletOperationEngine>of(this.mysql, this.tiger)) {
+
+            fund(engine, from, ONE);
+            engine.account().create(to, null, null, null);
+
+            final var pending = engine.liquidity().reserve(from, to, ONE, null, null, null);
+            final Callable<CutoffReceipt> capture = () -> engine.position().cutoff(cutoff);
+            final Callable<CutoffReceipt> commit = () -> {
+
+                engine.liquidity().commit(pending);
+
+                return null;
+            };
+
+            final var snapshots = race(List.of(capture, commit, capture));
+            final var original = snapshots.getFirst();
+
+            assertEquals(original, snapshots.getLast());
+            assertEquals(original, engine.position().cutoff(cutoff));
+            assertEquals(ZERO, original.positions().stream().map(CutoffPositionReceipt::closingPosition).reduce(ZERO, BigDecimal::add));
+
+            final var pair = original.positions().stream()
+                .filter(row -> row.walletId().equals(from) || row.walletId().equals(to))
+                .map(CutoffPositionReceipt::closingPosition).toList();
+
+            assertTrue(pair.equals(List.of(ZERO, ZERO)) || pair.equals(List.of(ONE.negate(), ONE)));
+        }
+    }
+
+    @Test
+    void cutoffIncludesEveryWalletAcrossAccountPages() throws Exception {
+
+        final var id = new CutoffId(102);
+
+        for (final var engine : List.<WalletOperationEngine>of(this.mysql, this.tiger)) {
+
+            final var wallets = new ArrayList<WalletId>();
+
+            for (var index = 0; index < 513; index++) {
+
+                final var wallet = new WalletId(10000 + index);
+                engine.account().create(wallet, null, null, null);
+                wallets.add(wallet);
+            }
+
+            final var snapshot = engine.position().cutoff(id);
+            final var entries = snapshot.positions().stream()
+                .filter(row -> row.walletId().getId() >= 10000).toList();
+
+            assertEquals(wallets, entries.stream().map(CutoffPositionReceipt::walletId).toList());
+            assertTrue(entries.stream().allMatch(row -> row.closingPosition().signum() == 0));
         }
     }
 

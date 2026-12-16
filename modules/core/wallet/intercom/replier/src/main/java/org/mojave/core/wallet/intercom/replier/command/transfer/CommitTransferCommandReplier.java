@@ -46,7 +46,8 @@ public class CommitTransferCommandReplier {
 
     public CommitTransferCommandReplier(final CommitTransferCommand commitTransferCommand,
                                         final Connection connection,
-                                        final ObjectMapper objectMapper) {
+                                        final ObjectMapper objectMapper,
+                                        final TransferCommandExecutor executor) {
 
         Objects.requireNonNull(commitTransferCommand);
         Objects.requireNonNull(connection);
@@ -56,7 +57,8 @@ public class CommitTransferCommandReplier {
         this.connection = connection;
         this.objectMapper = objectMapper;
 
-        this.connection.createDispatcher(this::handle).subscribe(CommitTransferCommand.SUBJECT_NAME);
+        this.connection.createDispatcher(message -> executor.execute(() -> this.handle(message)))
+                       .subscribe(CommitTransferCommand.SUBJECT_NAME);
     }
 
     private void handle(final Message message) {

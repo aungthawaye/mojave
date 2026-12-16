@@ -4,20 +4,18 @@
 
 Configure one currency per engine instance because the current operations carry no currency parameter. Use one ledger per currency, for example MMK 104, USD 840 or SGD 702. Transfers stay within a ledger. Account codes identify roles, not currencies.
 
-Create two shared Hub accounts per ledger and four accounts per wallet. Three wallets in one currency require 14 accounts. Enable [history](https://docs.tigerbeetle.com/reference/account/) on every account at creation so receipts and cutoff snapshots can be reconstructed.
+Create one Hub Cash account per ledger and three accounts per wallet.
 
 | Account | Proposed code | Additional flag | Purpose |
 | --- | ---: | --- | --- |
 | HUB_CASH | 1001 | None | External deposits and withdrawals |
-| HUB_SETTLEMENT | 1002 | None | Daily settlement counterparty |
 | CASH | 2001 | DEBITS_MUST_NOT_EXCEED_CREDITS | Funds set aside for withdrawal or allocation |
 | LIQUIDITY | 2002 | DEBITS_MUST_NOT_EXCEED_CREDITS | Spendable funds |
 | POSITION | 2003 | None | Cumulative committed payments |
-| SETTLED_POSITION | 2004 | None | Cumulative settlement offsets, called PosSettled in the PDF |
 
 At startup, verify existing Hub IDs, codes, ledger and flags. Create missing accounts and verify again after a concurrent creation. Fail startup on conflicting definitions. Never recreate a live account to change its flags.
 
-For account().create(), submit Cash, Liquidity, Position and Settled Position in one [linked chain](https://docs.tigerbeetle.com/coding/linked-events/). Set LINKED on the first three entries only. All four begin at zero. Return the final creation timestamp as the engine reference. A repeated public create raises DuplicateWalletIdException. Treat a partial or incompatible account set as an integrity error.
+For account().create(), submit Cash, Liquidity and Position in one [linked chain](https://docs.tigerbeetle.com/coding/linked-events/). Set LINKED on the first two entries only. All three begin at zero. Return the final creation timestamp as the engine reference. A repeated public create raises DuplicateWalletIdException. Treat a partial or incompatible account set as an integrity error.
 
 ## Balance calculations
 
@@ -29,11 +27,9 @@ liquidity          = LIQUIDITY.credits_posted − LIQUIDITY.debits_posted
 reserved           = LIQUIDITY.debits_pending
 available          = liquidity − reserved
 position           = POSITION.debits_posted − POSITION.credits_posted
-settled_position   = SETTLED_POSITION.debits_posted − SETTLED_POSITION.credits_posted
-open_position      = position + settled_position
 ```
 
-Negative open position means the wallet owes the Hub. Positive means the Hub owes the wallet. MySQL's sp_commit_transfer increments the sender's position and decrements the receiver's. Negate the TigerBeetle position when comparing with that MySQL convention. Document one public sign convention before introducing position queries.
+Positive Position means net incoming payments. Negative Position means net outgoing payments. MySQL stores the opposite sign and converts it on read.
 
 ## Posting journal
 
@@ -54,11 +50,11 @@ For CashReceipt, retain the transfer ID and assigned timestamp. Read the Cash hi
 
 ## Two-phase payment
 
-1. **Reserve.** Validate distinct wallets and a positive representable amount. Generate one reservation ID and derive the two pending IDs. Submit the send with PENDING and LINKED, then the receive with PENDING. Return the reservation ID only when both succeed. Use no automatic expiry initially. Track unresolved holds operationally.
-2. **Commit.** Resolve both pending IDs with fresh resolution IDs in a single linked pair of POST_PENDING_TRANSFER events. Post the full reserved amount on both sides. Verify the original pair belongs to the expected payment roles. The server resolves each hold at most once. An unknown or already committed reservation on a new call raises InvalidReservationException, matching MySQL.
+1. **Reserve.** Validate both wallets and the amount. Save the [domain reservation](implementation.md) before submitting the linked pending send and receive. Return the ID after the engine accepts both legs and the domain confirms the hold. Holds do not expire automatically.
+2. **Commit.** Load the confirmed reservation by ID. Derive both pending IDs and submit a linked pair of POST_PENDING_TRANSFER events with the original accounts and ledger. Post the full amount on both sides. The normal payment takes two TigerBeetle requests in total. Duplicate requests and recovery may require additional reads.
 3. **Future cancellation.** Link two VOID_PENDING_TRANSFER events to release an unresolved pair. Cancellation is absent from the current contract. A completed payment would require a separate compensating business operation.
 
-See [TigerBeetle two-phase transfers](https://docs.tigerbeetle.com/coding/two-phase-transfers/). Pending incoming credits provide no spending power. Pending Position entries never enter settlement calculations.
+See [TigerBeetle two-phase transfers](https://docs.tigerbeetle.com/coding/two-phase-transfers/). Pending incoming credits provide no spending power.
 
 ## Worked payment
 
@@ -73,8 +69,8 @@ A deposits 1,000, withdraws 200, allocates 600 and releases 100. A now has 300 C
 | Committed | A | 300 | 350 | 0 | 350 | −150 |
 | Committed | B | 200 | 550 | 0 | 550 | +150 |
 
-Total posted Liquidity stays at 900. Both Hub accounts and both Settled Position accounts remain unchanged. At commitment B may spend the incoming 150 immediately.
+Total posted Liquidity stays at 900. Hub Cash remains unchanged. B can spend the incoming 150 immediately.
 
 ## Withdrawal eligibility
 
-The [MySQL procedures](../../mysql/src/main/resources/all/migration/wallet-engine/mysql/) and the PDF's base model permit release up to available Liquidity. B could release the new 150 and withdraw it before settlement. A settled-only policy would require a second eligibility constraint enforced atomically with release. The six accounts alone do not implement that additional rule.
+Both engines allow release up to available Liquidity. B can release the new 150 and withdraw it.

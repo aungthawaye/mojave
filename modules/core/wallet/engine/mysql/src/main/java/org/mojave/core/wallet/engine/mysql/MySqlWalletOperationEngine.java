@@ -8,7 +8,6 @@ import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
 import org.mojave.core.wallet.engine.mysql.operation.AccountOperationsHandler;
 import org.mojave.core.wallet.engine.mysql.operation.LiquidityOperationsHandler;
 import org.mojave.core.wallet.engine.mysql.operation.PositionOperationsHandler;
-import org.mojave.core.wallet.engine.mysql.operation.SettlementOperationsHandler;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.Objects;
@@ -26,8 +25,6 @@ public class MySqlWalletOperationEngine implements WalletOperationEngine, AutoCl
     private final LiquidityOperationsHandler liquidityOperations;
 
     private final PositionOperationsHandler positionOperations;
-
-    private final SettlementOperationsHandler settlementOperations;
 
     public MySqlWalletOperationEngine(final WalletDbSettings settings) {
 
@@ -51,7 +48,6 @@ public class MySqlWalletOperationEngine implements WalletOperationEngine, AutoCl
         this.accountOperations = new AccountOperationsHandler(jdbcTemplate);
         this.liquidityOperations = new LiquidityOperationsHandler(jdbcTemplate);
         this.positionOperations = new PositionOperationsHandler(jdbcTemplate);
-        this.settlementOperations = new SettlementOperationsHandler(jdbcTemplate, this.positionOperations);
     }
 
     @Override
@@ -64,12 +60,6 @@ public class MySqlWalletOperationEngine implements WalletOperationEngine, AutoCl
     public PositionOperations position() {
 
         return this.positionOperations;
-    }
-
-    @Override
-    public SettlementOperations settlement() {
-
-        return this.settlementOperations;
     }
 
     @Override

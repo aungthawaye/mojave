@@ -1,7 +1,7 @@
 package org.mojave.core.wallet.contract.query.position;
 
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
-import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -25,7 +25,7 @@ public interface PositionHistoryQuery {
         }
     }
 
-    record Entry(WalletUpdateId reservationId, WalletId source, WalletId destination,
+    record Entry(EngineOperationId reservationId, WalletId source, WalletId destination,
                  BigDecimal change, Instant actionAt) { }
 
     record Output(List<Entry> entries, long total) {

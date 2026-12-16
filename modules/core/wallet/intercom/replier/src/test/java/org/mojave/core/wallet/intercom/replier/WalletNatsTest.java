@@ -1,17 +1,16 @@
 package org.mojave.core.wallet.intercom.replier;
 
-import org.mojave.core.wallet.contract.command.settlement.CreateSettlementCutoffCommand;
-import org.mojave.core.wallet.domain.command.settlement.CreateSettlementCutoffCommandHandler;
-import org.mojave.core.wallet.intercom.requestor.command.settlement.CreateSettlementCutoffCommandRequestor;
-import org.mojave.core.wallet.intercom.replier.command.settlement.CreateSettlementCutoffCommandReplier;
-import org.mojave.core.wallet.contract.command.settlement.SettlePayableCommand;
-import org.mojave.core.wallet.domain.command.settlement.SettlePayableCommandHandler;
-import org.mojave.core.wallet.intercom.requestor.command.settlement.SettlePayableCommandRequestor;
-import org.mojave.core.wallet.intercom.replier.command.settlement.SettlePayableCommandReplier;
-import org.mojave.core.wallet.contract.command.settlement.SettleReceivableCommand;
-import org.mojave.core.wallet.domain.command.settlement.SettleReceivableCommandHandler;
-import org.mojave.core.wallet.intercom.requestor.command.settlement.SettleReceivableCommandRequestor;
-import org.mojave.core.wallet.intercom.replier.command.settlement.SettleReceivableCommandReplier;
+import java.util.ArrayList;
+import java.util.concurrent.Future;
+import java.util.concurrent.Executors;
+import org.mojave.core.wallet.contract.command.position.CutoffId;
+import org.mojave.core.wallet.contract.command.position.CutoffPositionsCommand;
+import org.mojave.core.wallet.domain.command.position.CutoffPositionsCommandHandler;
+import org.mojave.core.wallet.domain.repository.CutoffHistoryRepository;
+import org.mojave.core.wallet.domain.repository.CutoffPositionRepository;
+import org.mojave.core.wallet.domain.repository.CutoffWindowRepository;
+import org.mojave.core.wallet.intercom.replier.command.position.CutoffPositionsCommandReplier;
+import org.mojave.core.wallet.intercom.requestor.command.position.CutoffPositionsCommandRequestor;
 import org.mojave.core.wallet.contract.query.position.WalletBalanceQuery;
 import org.mojave.core.wallet.domain.query.position.WalletBalanceQueryHandler;
 import org.mojave.core.wallet.intercom.requestor.query.position.WalletBalanceQueryRequestor;
@@ -20,26 +19,11 @@ import org.mojave.core.wallet.contract.query.position.PositionHistoryQuery;
 import org.mojave.core.wallet.domain.query.position.PositionHistoryQueryHandler;
 import org.mojave.core.wallet.intercom.requestor.query.position.PositionHistoryQueryRequestor;
 import org.mojave.core.wallet.intercom.replier.query.position.PositionHistoryQueryReplier;
-import org.mojave.core.wallet.contract.query.settlement.SettlementCutoffQuery;
-import org.mojave.core.wallet.domain.query.settlement.SettlementCutoffQueryHandler;
-import org.mojave.core.wallet.intercom.requestor.query.settlement.SettlementCutoffQueryRequestor;
-import org.mojave.core.wallet.intercom.replier.query.settlement.SettlementCutoffQueryReplier;
-import org.mojave.core.wallet.contract.query.settlement.SettlementPositionQuery;
-import org.mojave.core.wallet.domain.query.settlement.SettlementPositionQueryHandler;
-import org.mojave.core.wallet.intercom.requestor.query.settlement.SettlementPositionQueryRequestor;
-import org.mojave.core.wallet.intercom.replier.query.settlement.SettlementPositionQueryReplier;
-import org.mojave.core.wallet.contract.query.settlement.WalletSettlementQuery;
-import org.mojave.core.wallet.domain.query.settlement.WalletSettlementQueryHandler;
-import org.mojave.core.wallet.intercom.requestor.query.settlement.WalletSettlementQueryRequestor;
-import org.mojave.core.wallet.intercom.replier.query.settlement.WalletSettlementQueryReplier;
-import org.mojave.core.wallet.contract.query.settlement.SettlementReconciliationQuery;
-import org.mojave.core.wallet.domain.query.settlement.SettlementReconciliationQueryHandler;
-import org.mojave.core.wallet.intercom.requestor.query.settlement.SettlementReconciliationQueryRequestor;
-import org.mojave.core.wallet.intercom.replier.query.settlement.SettlementReconciliationQueryReplier;
 import org.mojave.core.wallet.contract.command.transfer.CommitTransferCommand;
 import org.mojave.core.wallet.domain.command.transfer.CommitTransferCommandHandler;
 import org.mojave.core.wallet.intercom.requestor.command.transfer.CommitTransferCommandRequestor;
 import org.mojave.core.wallet.intercom.replier.command.transfer.CommitTransferCommandReplier;
+import org.mojave.core.wallet.intercom.replier.command.transfer.TransferCommandExecutor;
 
 import io.nats.client.Connection;
 import io.nats.client.Nats;
@@ -50,23 +34,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.mojave.component.jpa.routing.RoutingDataSource;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine;
-import org.mojave.core.wallet.contract.exception.WalletOperationException;
 import org.mojave.core.wallet.domain.WalletFlyway;
-import org.mojave.core.wallet.domain.component.WalletHistoryRecorder;
-import org.mojave.core.wallet.domain.component.WalletHistoryRecovery;
+import org.mojave.core.wallet.domain.command.transfer.WalletHistoryRecorder;
+import org.mojave.core.wallet.domain.command.transfer.WalletHistoryRecovery;
 import org.mojave.core.wallet.domain.model.PositionHistory;
-import org.mojave.core.wallet.domain.model.WalletSettlement;
-import org.mojave.core.wallet.domain.model.WalletSettlementCutoff;
-import org.mojave.core.wallet.domain.repository.HistoryRecoveryQueue;
+import org.mojave.core.wallet.domain.command.transfer.HistoryRecoveryQueue;
 import org.mojave.core.wallet.domain.repository.PositionHistoryRepository;
-import org.mojave.core.wallet.domain.repository.WalletSettlementRepository;
-import org.mojave.core.wallet.domain.repository.WalletSettlementCutoffRepository;
+import org.mojave.core.wallet.domain.repository.TransferReservationRepository;
 import org.mojave.core.wallet.engine.mysql.MySqlWalletOperationEngine;
 import org.mojave.core.wallet.engine.tigerbeetle.TigerBeetleWalletOperationEngine;
 import org.mojave.core.wallet.intercom.requestor.WalletRequest;
-import org.mojave.scheme.rule.identifier.settlement.SettlementWindowId;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
-import org.mojave.scheme.rule.identifier.wallet.WalletUpdateId;
+import org.mojave.scheme.rule.identifier.wallet.EngineOperationId;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -83,7 +62,6 @@ import java.math.BigInteger;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -96,8 +74,6 @@ class WalletNatsTest {
     private static final WalletId A = new WalletId(801);
     private static final WalletId B = new WalletId(802);
     private static final BigDecimal AMOUNT = new BigDecimal("10.1234");
-    private static final SettlementWindowId OPEN = new SettlementWindowId(11);
-    private static final SettlementWindowId CLOSE = new SettlementWindowId(12);
 
     @EnableScheduling
     @EnableTransactionManagement
@@ -172,24 +148,20 @@ class WalletNatsTest {
             context.registerBean(ObjectMapper.class, () -> mapper);
             context.registerBean(WalletOperationEngine.class, () -> engine);
             context.registerBean(RoutingDataSource.class, () -> routing);
+            context.registerBean(TransferReservationRepository.class,
+                () -> repositories.getRepository(TransferReservationRepository.class));
             context.registerBean(PositionHistoryRepository.class,
                 () -> repositories.getRepository(PositionHistoryRepository.class));
-            context.registerBean(WalletSettlementCutoffRepository.class,
-                () -> repositories.getRepository(WalletSettlementCutoffRepository.class));
-            context.registerBean(WalletSettlementRepository.class,
-                () -> repositories.getRepository(WalletSettlementRepository.class));
+            context.registerBean(CutoffWindowRepository.class,
+                () -> repositories.getRepository(CutoffWindowRepository.class));
+            context.registerBean(CutoffPositionRepository.class,
+                () -> repositories.getRepository(CutoffPositionRepository.class));
+            context.register(CutoffHistoryRepository.class, CutoffPositionsCommandHandler.class, CutoffPositionsCommandReplier.class);
             context.register(Transactions.class, WalletReply.class, HistoryRecoveryQueue.class,
                 WalletHistoryRecorder.class, WalletHistoryRecovery.class);
-            context.register(CreateSettlementCutoffCommandHandler.class, CreateSettlementCutoffCommandReplier.class);
-            context.register(SettlePayableCommandHandler.class, SettlePayableCommandReplier.class);
-            context.register(SettleReceivableCommandHandler.class, SettleReceivableCommandReplier.class);
             context.register(WalletBalanceQueryHandler.class, WalletBalanceQueryReplier.class);
             context.register(PositionHistoryQueryHandler.class, PositionHistoryQueryReplier.class);
-            context.register(SettlementCutoffQueryHandler.class, SettlementCutoffQueryReplier.class);
-            context.register(SettlementPositionQueryHandler.class, SettlementPositionQueryReplier.class);
-            context.register(WalletSettlementQueryHandler.class, WalletSettlementQueryReplier.class);
-            context.register(SettlementReconciliationQueryHandler.class, SettlementReconciliationQueryReplier.class);
-            context.register(CommitTransferCommandHandler.class, CommitTransferCommandReplier.class);
+            context.register(TransferCommandExecutor.class, CommitTransferCommandHandler.class, CommitTransferCommandReplier.class);
             context.refresh();
             server.flush(Duration.ofSeconds(2));
 
@@ -197,7 +169,12 @@ class WalletNatsTest {
             final var commit = new CommitTransferCommandRequestor(client, mapper);
 
             this.transfer(engine, jdbc, request, commit);
-            this.settle(request, jdbc);
+            this.concurrentCutoffs(context.getBean(CutoffPositionsCommandHandler.class), jdbc);
+            this.legacyRecovery(engine, jdbc, commit);
+
+            if (engine instanceof TigerBeetleWalletOperationEngine) {
+                this.pagedCutoff(engine, jdbc, request);
+            }
         }
     }
 
@@ -205,22 +182,31 @@ class WalletNatsTest {
                           final WalletRequest request,
                           final CommitTransferCommandRequestor commit) throws Exception {
 
+        final var cutoff = new CutoffPositionsCommandRequestor(request);
+        final var empty = new CutoffPositionsCommand.Input(new CutoffId(10));
+
+        assertTrue(cutoff.execute(empty).positions().isEmpty());
+
         engine.account().create(A, null, null, null);
         engine.account().create(B, null, null, null);
         engine.liquidity().deposit(A, AMOUNT, null, null, null);
         engine.liquidity().allocate(A, AMOUNT, null, null, null);
 
-        final var cutoff = new CreateSettlementCutoffCommandRequestor(request);
-        final var opening = cutoff.execute(new CreateSettlementCutoffCommand.Input(OPEN));
-        final var lookup = new SettlementCutoffQueryRequestor(request);
-
-        assertEquals(opening, cutoff.execute(new CreateSettlementCutoffCommand.Input(OPEN)));
-        assertEquals(opening, lookup.get(new SettlementCutoffQuery.Input(OPEN)));
-
         final var reservation = engine.liquidity().reserve(A, B, AMOUNT, null, null, null);
-        final var input = new CommitTransferCommand.Input(new WalletUpdateId(reservation.id()));
+        jdbc.update("""
+            INSERT INTO wlt_transfer_reservation
+                (reservation_id, source_wallet_id, destination_wallet_id, amount, currency, status, rec_version)
+            VALUES (?, ?, ?, ?, 'USD', 'RESERVED', 0)
+            """, new BigDecimal(reservation.id()), A.getId(), B.getId(), AMOUNT);
+
+        final var input = new CommitTransferCommand.Input(new EngineOperationId(reservation.id()));
         final var history = new PositionHistoryQueryRequestor(request);
         final var page = new PositionHistoryQuery.Input(A, 0, 10);
+
+        final var pending = new CutoffPositionsCommand.Input(new CutoffId(20));
+        final var held = cutoff.execute(pending);
+        assertEquals(2, held.positions().size());
+        assertTrue(held.positions().stream().allMatch(row -> row.payable().signum() == 0 && row.receivable().signum() == 0));
 
         assertEquals(0, history.get(page).total());
         assertTrue(history.get(page).entries().isEmpty());
@@ -232,83 +218,188 @@ class WalletNatsTest {
         assertThrows(RuntimeException.class, () -> commit.execute(input));
         jdbc.execute("DROP TRIGGER reject_history");
 
-        assertEquals(reservation.id(), jdbc.queryForObject(
-            "SELECT reservation_id FROM wlt_history_recovery", BigDecimal.class).toBigIntegerExact());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_history_recovery", Integer.class));
+        assertEquals("COMMITTING", jdbc.queryForObject("SELECT status FROM wlt_transfer_reservation", String.class));
+        assertEquals(0, history.get(page).total());
 
         awaitRecovery(jdbc);
+
+        assertEquals("COMMITTED", jdbc.queryForObject("SELECT status FROM wlt_transfer_reservation", String.class));
         assertEquals(1, history.get(page).total());
         assertEquals(AMOUNT.negate(), history.get(page).entries().getFirst().change());
-        assertEquals(input.walletUpdateId(), commit.execute(input).walletUpdateId());
+        assertEquals(input.engineOperationId(), commit.execute(input).engineOperationId());
 
+        assertEquals(held, cutoff.execute(pending));
+        assertTrue(cutoff.execute(empty).positions().isEmpty());
+
+        final var posted = new CutoffPositionsCommand.Input(new CutoffId(30));
         jdbc.execute("""
-            CREATE TRIGGER reject_cutoff BEFORE INSERT ON wlt_settlement_cutoff
+            CREATE TRIGGER reject_cutoff BEFORE INSERT ON wlt_cutoff_position
             FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected cutoff failure'
             """);
-        assertThrows(RuntimeException.class, () -> cutoff.execute(new CreateSettlementCutoffCommand.Input(CLOSE)));
+        assertThrows(RuntimeException.class, () -> cutoff.execute(posted));
         jdbc.execute("DROP TRIGGER reject_cutoff");
 
-        awaitRecovery(jdbc);
-        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_settlement_cutoff", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_cutoff_window WHERE cutoff_id = 30", Integer.class));
+
+        final var reverse = engine.liquidity().reserve(B, A, AMOUNT, null, null, null);
+        jdbc.update("""
+            INSERT INTO wlt_transfer_reservation
+                (reservation_id, source_wallet_id, destination_wallet_id, amount, currency, status, rec_version)
+            VALUES (?, ?, ?, ?, 'USD', 'RESERVED', 0)
+            """, new BigDecimal(reverse.id()), B.getId(), A.getId(), AMOUNT);
+
+        final var reverseInput = new CommitTransferCommand.Input(new EngineOperationId(reverse.id()));
+
+        try (final var workers = Executors.newFixedThreadPool(4)) {
+
+            final var replies = new ArrayList<Future<CommitTransferCommand.Output>>();
+
+            for (var i = 0; i < 4; i++) {
+                replies.add(workers.submit(() -> commit.execute(reverseInput)));
+            }
+
+            for (final var reply : replies) {
+                assertEquals(reverseInput.engineOperationId(), reply.get().engineOperationId());
+            }
+        }
+
+        assertEquals(2, history.get(page).total());
+        assertEquals(2, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM wlt_transfer_reservation
+            WHERE status = 'COMMITTED' AND retry_at IS NULL
+            """, Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_history_recovery", Integer.class));
+
+        final var next = cutoff.execute(new CutoffPositionsCommand.Input(new CutoffId(40)));
+
+        assertEquals(30L, jdbc.queryForObject(
+            "SELECT previous_cutoff_id FROM wlt_cutoff_window WHERE cutoff_id = 40", Long.class));
+        assertEquals(0, jdbc.queryForObject(
+            "SELECT COUNT(*) FROM wlt_cutoff_window WHERE cutoff_id = 30", Integer.class));
+
+        final var recovered = cutoff.execute(posted);
+
+        assertEquals(20L, jdbc.queryForObject(
+            "SELECT previous_cutoff_id FROM wlt_cutoff_window WHERE cutoff_id = 30", Long.class));
+
+        assertEquals(A, recovered.positions().getFirst().walletId());
+        assertEquals(AMOUNT, recovered.positions().getFirst().payable());
+        assertEquals(AMOUNT, recovered.positions().getLast().receivable());
+        assertEquals(AMOUNT, next.positions().getFirst().receivable());
+        assertEquals(AMOUNT, next.positions().getLast().payable());
+        assertEquals(recovered, cutoff.execute(posted));
+
+        // A duplicate must never overwrite conflicting history or move the engine boundary.
+        jdbc.update("UPDATE wlt_cutoff_window SET engine_timestamp = engine_timestamp + 1 WHERE cutoff_id = 30");
+        assertThrows(RuntimeException.class, () -> cutoff.execute(posted));
+        jdbc.update("UPDATE wlt_cutoff_window SET engine_timestamp = engine_timestamp - 1 WHERE cutoff_id = 30");
+
+        assertEquals(recovered, cutoff.execute(posted));
 
         final var balances = new WalletBalanceQueryRequestor(request);
-        assertEquals(0, balances.get(new WalletBalanceQuery.Input(A, opening.timestamp())).position().signum());
-        assertEquals(AMOUNT.negate(), balances.get(new WalletBalanceQuery.Input(A, 0)).position());
+        assertEquals(0, balances.get(new WalletBalanceQuery.Input(A, 0)).position().signum());
     }
 
-    private static void awaitRecovery(final JdbcTemplate jdbc) throws InterruptedException {
+    private void legacyRecovery(final WalletOperationEngine engine, final JdbcTemplate jdbc,
+                                final CommitTransferCommandRequestor commit) throws Exception {
 
-        assertEquals(1, jdbc.update("UPDATE wlt_history_recovery SET retry_at = 0"));
+        // A pre-migration queue entry can outlive the replier that created it.
+        final var id = engine.liquidity().reserve(A, B, AMOUNT, null, null, null);
+
+        engine.liquidity().commit(id);
+        jdbc.update("""
+            INSERT INTO wlt_history_recovery (attempt_id, reservation_id, retry_at)
+            VALUES (UUID(), ?, 0)
+            """, new BigDecimal(id.id()));
 
         final var deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
 
         while (jdbc.queryForObject("SELECT COUNT(*) FROM wlt_history_recovery", Integer.class) != 0) {
 
+            assertTrue(System.nanoTime() < deadline, "Legacy recovery entry was not cleared.");
+            Thread.sleep(50);
+        }
+
+        assertEquals(1, jdbc.queryForObject(
+            "SELECT COUNT(*) FROM wlt_position_history WHERE reservation_id = ?",
+            Integer.class, new BigDecimal(id.id())));
+
+        final var reverse = engine.liquidity().reserve(B, A, AMOUNT, null, null, null);
+        final var input = new CommitTransferCommand.Input(new EngineOperationId(reverse.id()));
+
+        assertEquals(input.engineOperationId(), commit.execute(input).engineOperationId());
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_history_recovery", Integer.class));
+    }
+
+    private void pagedCutoff(final WalletOperationEngine engine, final JdbcTemplate jdbc,
+                             final WalletRequest request) throws Exception {
+
+        try (final var workers = Executors.newFixedThreadPool(16)) {
+
+            final var creates = new ArrayList<Future<?>>();
+
+            for (var index = 0; index < 511; index++) {
+
+                final var id = 2000L + index;
+                jdbc.update("""
+                    INSERT INTO wlt_wallet (wallet_id, wallet_owner_id, currency, tag, name)
+                    VALUES (?, ?, 'USD', 'TEST', ?)
+                    """, id, id, "Wallet " + id);
+
+                creates.add(workers.submit(() -> engine.account().create(new WalletId(id), null, null, null)));
+            }
+
+            for (final var create : creates) {
+                create.get();
+            }
+        }
+
+        final var cutoff = new CutoffPositionsCommandRequestor(request);
+        final var input = new CutoffPositionsCommand.Input(new CutoffId(60));
+        final var output = cutoff.execute(input);
+
+        assertEquals(513, output.positions().size());
+        assertEquals(output, cutoff.execute(input));
+    }
+
+    private void concurrentCutoffs(final CutoffPositionsCommand command, final JdbcTemplate jdbc) throws Exception {
+
+        final var first = new CutoffPositionsCommand.Input(new CutoffId(50));
+        final var second = new CutoffPositionsCommand.Input(new CutoffId(45));
+
+        try (final var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+
+            final var one = workers.submit(() -> command.execute(first));
+            final var two = workers.submit(() -> command.execute(second));
+            final var duplicate = workers.submit(() -> command.execute(first));
+
+            assertEquals(one.get(), duplicate.get());
+            assertEquals(second.cutoffId(), two.get().cutoffId());
+            assertTrue(one.get().positions().stream().allMatch(row ->
+                row.payable().signum() == 0 && row.receivable().signum() == 0));
+        }
+
+        assertEquals(2, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM wlt_cutoff_window
+            WHERE cutoff_id IN (45, 50) AND previous_cutoff_id IN (40, 45, 50)
+            """, Integer.class));
+        assertEquals(4, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM wlt_cutoff_position WHERE cutoff_id IN (45, 50)
+            """, Integer.class));
+    }
+
+    private static void awaitRecovery(final JdbcTemplate jdbc) throws InterruptedException {
+
+        assertEquals(1, jdbc.update("UPDATE wlt_transfer_reservation SET retry_at = 0 WHERE status = 'COMMITTING'"));
+
+        final var deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+
+        while (jdbc.queryForObject(
+            "SELECT COUNT(*) FROM wlt_transfer_reservation WHERE status = 'COMMITTING'", Integer.class) != 0) {
+
             assertTrue(System.nanoTime() < deadline, "Scheduled recovery did not clear the failed write.");
             Thread.sleep(50);
         }
-    }
-
-    private void settle(final WalletRequest request, final JdbcTemplate jdbc) throws Exception {
-
-        final var positions = new SettlementPositionQueryRequestor(request);
-        final var payable = new SettlePayableCommandRequestor(request);
-        final var receivable = new SettleReceivableCommandRequestor(request);
-        final var lookup = new WalletSettlementQueryRequestor(request);
-        final var reconcile = new SettlementReconciliationQueryRequestor(request);
-        final var roster = new SettlementReconciliationQuery.Input(OPEN, CLOSE, List.of(A, B));
-        final var payment = new SettlePayableCommand.Input(A, OPEN, CLOSE, AMOUNT);
-
-        assertEquals(AMOUNT, positions.get(new SettlementPositionQuery.Input(A, OPEN, CLOSE)).payable());
-        assertEquals(0, reconcile.get(roster).completedPostingCount());
-        assertThrows(WalletOperationException.class,
-            () -> payable.execute(new SettlePayableCommand.Input(A, OPEN, CLOSE, BigDecimal.ONE)));
-
-        jdbc.execute("""
-            CREATE TRIGGER reject_receipt BEFORE INSERT ON wlt_settlement
-            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected receipt failure'
-            """);
-        assertThrows(RuntimeException.class, () -> payable.execute(payment));
-        jdbc.execute("DROP TRIGGER reject_receipt");
-
-        awaitRecovery(jdbc);
-        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_settlement", Integer.class));
-
-        final var posted = lookup.get(new WalletSettlementQuery.Input(A, CLOSE));
-        assertThrows(WalletOperationException.class,
-            () -> payable.execute(new SettlePayableCommand.Input(A, OPEN, CLOSE, BigDecimal.ONE)));
-
-        try (final var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-
-            final var debit = pool.submit(() -> payable.execute(payment));
-            final var credit = pool.submit(() -> receivable.execute(
-                new SettleReceivableCommand.Input(B, OPEN, CLOSE, AMOUNT)));
-
-            assertEquals(posted, debit.get());
-            assertEquals(credit.get(), lookup.get(new WalletSettlementQuery.Input(B, CLOSE)));
-        }
-
-        assertTrue(reconcile.get(roster).reconciled());
-        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_settlement", Integer.class));
-        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM wlt_history_recovery", Integer.class));
     }
 }

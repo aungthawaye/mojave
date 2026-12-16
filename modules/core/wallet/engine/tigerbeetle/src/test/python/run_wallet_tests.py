@@ -72,6 +72,7 @@ def run():
             "CREATE DATABASE wallet_nats_mysql;\n"
             "CREATE DATABASE wallet_nats_tiger;\n"
             "CREATE DATABASE wallet_nats_engine;\n"
+            "CREATE DATABASE wallet_cutoff_test;\n"
             "CREATE DATABASE wallet_test;\n"
         )
         args = [mysql, "--no-defaults", f"--basedir={Path(mysql).parent.parent}",
@@ -101,7 +102,7 @@ def run():
                    WALLET_TEST_MYSQL_PORT=str(port), WALLET_TEST_MYSQL_PASSWORD=password)
         subprocess.run([binary("mvn"), "-f", MODULES / "pom.xml", "-pl",
                         ":mojave-core-wallet-intercom-replier", "-am", "test",
-                        "-Dtest=WalletNatsTest,MySqlSettlementJournalTest,WalletHistoryTest,TigerBeetlePhase*Test,WalletEngineParityTest",
+                        "-Dtest=WalletNatsTest,WalletHistoryTest,TigerBeetlePhase*Test,TigerBeetleWalletModelTest,WalletEngineParityTest",
                         "-Dsurefire.failIfNoSpecifiedTests=false",
                         f"-Dtigerbeetle.emptyReplica={address}", f"-Dwallet.test.rounds={rounds}"],
                        env=env, check=True, timeout=max(240, rounds * 2))

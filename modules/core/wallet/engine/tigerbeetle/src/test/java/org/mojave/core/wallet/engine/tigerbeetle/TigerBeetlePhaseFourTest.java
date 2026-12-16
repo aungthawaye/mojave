@@ -13,10 +13,10 @@ import org.mojave.core.wallet.contract.engine.WalletOperationEngine.Insufficient
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.InsufficientLiquidityException;
 import org.mojave.core.wallet.contract.engine.WalletOperationEngine.WalletIdNotFoundException;
 import org.mojave.core.wallet.engine.tigerbeetle.TigerBeetleWalletOperationEngine.WalletDbSettings;
-import org.mojave.core.wallet.engine.tigerbeetle.account.AccountIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.account.AccountIds;
 import org.mojave.core.wallet.engine.tigerbeetle.support.UserData;
-import org.mojave.core.wallet.engine.tigerbeetle.transfer.TransferCode;
-import org.mojave.core.wallet.engine.tigerbeetle.transfer.TransferIds;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.transfer.TransferCode;
+import org.mojave.core.wallet.engine.tigerbeetle.ledger.transfer.TransferIds;
 import org.mojave.scheme.rule.identifier.wallet.WalletId;
 
 import java.math.BigDecimal;
@@ -84,8 +84,6 @@ class TigerBeetlePhaseFourTest {
             assertEquals(BigInteger.ONE, balance(client, cash));
             assertEquals(BigInteger.valueOf(9999), balance(client, liquidity));
             assertEquals(BigInteger.ZERO, balance(client, AccountIds.position(WALLET, ledger)));
-            assertEquals(BigInteger.ZERO, balance(client, AccountIds.settledPosition(WALLET, ledger)));
-            assertEquals(BigInteger.ZERO, balance(client, AccountIds.hubSettlement(ledger)));
             assertEquals(ONE.unscaledValue().negate(), balance(client, AccountIds.hubCash(ledger)));
         }
     }
